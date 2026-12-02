@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
 header{padding:14px 20px;background:var(--yel);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:19px;margin:0;flex:1;color:var(--acc)}
+header h1{font-size:19px;margin:0;flex:1 1 auto;min-width:max-content;color:var(--acc)}
 button{font:inherit;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:42px}
 .pri{background:var(--acc);color:#fff;font-weight:700}
 .sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -43,6 +43,9 @@ textarea{resize:vertical;min-height:96px}
 .thumb img{width:54px;height:80px;object-fit:contain;border:1px solid var(--line);background:#fff}
 .thumb .b{display:flex;flex-direction:column;gap:4px;flex:1}
 .hint{font-size:13px;color:#4a5866}
+.lang{display:flex;gap:2px;background:#fff;border-radius:8px;padding:2px}
+.lang button{min-height:36px;padding:4px 10px;background:transparent;color:var(--ink);font-weight:700;font-size:13px;border-radius:6px}
+.lang button.on{background:var(--ink);color:#fff}
 .modes{display:flex;gap:6px;margin-bottom:16px}
 .modes button{flex:1;min-height:48px;font-weight:700;background:#fff;border:2px solid var(--line);color:var(--ink)}
 .modes button.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -171,6 +174,7 @@ body:not(.win) .winonly,body.win .addronly{display:none!important}
 <body>
 <header>
   <h1>Versand-Etiketten</h1>
+  <div class="lang" title="Язык"><button data-l="ru" type="button">RU</button><button data-l="de" type="button">DE</button><button data-l="en" type="button">EN</button></div>
   <label class="big sheetonly">+ Добавить DHL-PDF<input type="file" id="addpdf" accept="application/pdf,.pdf,image/*"></label>
   <button class="sec sheetonly" id="test">Тестовая печать (рамки)</button>
   <button class="pri" id="print">Печатать</button>
@@ -181,7 +185,7 @@ body:not(.win) .winonly,body.win .addronly{display:none!important}
   <div class="modes"><button data-mode="sheet">Наклейки A4</button><button data-mode="env">Конверты</button></div>
   <div class="box sheetonly">
     <h2>Наклейки на листе</h2>
-    <p class="hint">Для каждой четверти выберите: <b>DHL-марка (PDF)</b> — загрузите PDF, купленный на dhl.de, или <b>Адрес</b> — простая адресная наклейка. Уже использованные места отключите галочкой «печатать».</p>
+    <p class="hint" data-t="h_sheet">Для каждой четверти выберите: <b>DHL-марка (PDF)</b> — загрузите PDF, купленный на dhl.de, или <b>Адрес</b> — простая адресная наклейка. Уже использованные места отключите галочкой «печатать».</p>
     <div class="slots" id="slots"></div>
     <div class="row" style="margin-top:10px"><button class="sec" id="clear">Очистить всё</button></div>
   </div>
@@ -202,8 +206,8 @@ body:not(.win) .winonly,body.win .addronly{display:none!important}
       <div><label for="oy">Сдвиг вниз, мм</label><input id="oy" type="number" step="0.5" value="0"></div>
     </div>
     <label class="chk"><input type="checkbox" id="brd"> Рамки при печати (для проверки)</label>
-    <p class="hint" id="apphint" style="display:none">После «Печатать» откроется печать Android: выберите принтер и бумагу <b>A4</b>. Сделайте тестовую печать на обычной бумаге, приложите к листу наклеек на просвет и при необходимости поправьте сдвиг.</p>
-    <p class="hint pchint">В окне печати: масштаб <b>100 % / «Фактический размер»</b>, поля <b>нет</b>, колонтитулы выключить. Сделайте тестовую печать на обычной бумаге, приложите к листу наклеек на просвет и при необходимости поправьте сдвиг.</p>
+    <p class="hint" id="apphint" data-t="h_app" style="display:none">После «Печатать» откроется печать Android: выберите принтер и бумагу <b>A4</b>. Сделайте тестовую печать на обычной бумаге, приложите к листу наклеек на просвет и при необходимости поправьте сдвиг.</p>
+    <p class="hint pchint" data-t="h_pc">В окне печати: масштаб <b>100 % / «Фактический размер»</b>, поля <b>нет</b>, колонтитулы выключить. Сделайте тестовую печать на обычной бумаге, приложите к листу наклеек на просвет и при необходимости поправьте сдвиг.</p>
   </div>
 
   <div class="box envonly">
@@ -258,7 +262,7 @@ body:not(.win) .winonly,body.win .addronly{display:none!important}
     <select id="epaper"><option value="a4c">Лист A4 (Brother DCP-L3520CDW и похожие — по умолчанию)</option><option value="env">Размер страницы = размер конверта</option></select>
     <label for="erot">Поворот страницы (если принтер берёт конверт короткой стороной вперёд)</label>
     <select id="erot"><option value="0">Без поворота</option><option value="90">Повернуть на 90° по часовой</option><option value="270">Повернуть на 90° против часовой</option></select>
-    <p class="hint">Без загруженной марки справа вверху остаётся место, чтобы наклеить обычную. Конверт вставляйте в ручную подачу верхним краем вперёд и прижмите направляющие с двух сторон, чтобы он стоял ровно по центру. В окне печати оставьте бумагу <b>A4</b>.</p>
+    <p class="hint" data-t="h_env">Без загруженной марки справа вверху остаётся место, чтобы наклеить обычную. Конверт вставляйте в ручную подачу верхним краем вперёд и прижмите направляющие с двух сторон, чтобы он стоял ровно по центру. В окне печати оставьте бумагу <b>A4</b>.</p>
   </div>
 
   <div class="box" id="upd" style="display:none">
@@ -323,12 +327,179 @@ let st={sender:'',layout:'grid',fs:16,ox:0,oy:0,pd:8,lm:4,showS:true,brd:false,s
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){Object.assign(st,s);st.slots=st.slots.map(x=>Object.assign(blankSlot(),x,{img:null,name:''}))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},st,{slots:st.slots.map(s=>Object.assign({},s,{img:null,name:'',src:null}))})))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- languages: Russian (source), German, English ---------- */
+const I18N={
+'+ Добавить DHL-PDF':['+ DHL-PDF hinzufügen','+ Add DHL PDF'],
+'Тестовая печать (рамки)':['Testdruck (Rahmen)','Test print (frames)'],
+'Печатать':['Drucken','Print'],
+'Наклейки A4':['Etiketten A4','A4 labels'],
+'Конверты':['Briefumschläge','Envelopes'],
+'Наклейки на листе':['Etiketten auf dem Bogen','Labels on the sheet'],
+'Очистить всё':['Alles leeren','Clear all'],
+'Настройки листа':['Bogen-Einstellungen','Sheet settings'],
+'Разметка листа':['Aufteilung des Bogens','Sheet layout'],
+'2 × 2 (каждая 105 × 148 мм, A6)':['2 × 2 (je 105 × 148 mm, A6)','2 × 2 (each 105 × 148 mm, A6)'],
+'4 полосы друг под другом (210 × 74 мм)':['4 Streifen untereinander (210 × 74 mm)','4 strips one below the other (210 × 74 mm)'],
+'Поле вокруг DHL-марки, мм':['Rand um die DHL-Marke, mm','Margin around the DHL label, mm'],
+'Сдвиг вправо, мм':['Nach rechts verschieben, mm','Shift right, mm'],
+'Сдвиг вниз, мм':['Nach unten verschieben, mm','Shift down, mm'],
+'Рамки при печати (для проверки)':['Rahmen mitdrucken (zum Prüfen)','Print frames (for checking)'],
+'Приложение':['App','App'],
+'Проверить обновления':['Nach Updates suchen','Check for updates'],
+'Отправитель и адресные наклейки':['Absender und Adressetiketten','Sender and address labels'],
+'Отправитель (Absender)':['Absender','Sender'],
+'Отправитель':['Absender','Sender'],
+'+ Новый':['+ Neu','+ New'],
+'Удалить':['Löschen','Delete'],
+'Текст выбранного отправителя — сохраняется сам':['Text des gewählten Absenders – wird automatisch gespeichert','Text of the selected sender – saved automatically'],
+'Размер адреса, pt':['Schriftgröße Adresse, pt','Address font size, pt'],
+'Отступ текста, мм':['Textabstand, mm','Text margin, mm'],
+'Печатать отправителя':['Absender drucken','Print sender'],
+'Предпросмотр конвертов':['Vorschau Umschläge','Envelope preview'],
+'Предпросмотр листа':['Vorschau Bogen','Sheet preview'],
+'Выделите саму DHL-марку (протяните рамку мышью или пальцем)':['Markieren Sie die DHL-Marke selbst (Rahmen mit Maus oder Finger ziehen)','Select the DHL label itself (drag a box with mouse or finger)'],
+'Найденные марки пронумерованы. Лишнюю — нажмите на неё, чтобы убрать. Пропущенную — обведите пальцем или мышью.':['Gefundene Marken sind nummeriert. Überzählige antippen zum Entfernen, fehlende mit Finger oder Maus umrahmen.','Found stamps are numbered. Tap an extra one to remove it, draw a box around a missed one.'],
+'Найти автоматически':['Automatisch finden','Find automatically'],
+'Весь лист':['Ganze Seite','Whole page'],
+'Убрать все':['Alle entfernen','Remove all'],
+'Убрать':['Entfernen','Remove'],
+'Отмена':['Abbrechen','Cancel'],
+'Готово — поставить на наклейку':['Fertig – auf das Etikett setzen','Done – place on label'],
+'Готово':['Fertig','Done'],
+'вверху слева':['oben links','top left'],
+'вверху справа':['oben rechts','top right'],
+'внизу слева':['unten links','bottom left'],
+'внизу справа':['unten rechts','bottom right'],
+'1-я полоса (верх)':['1. Streifen (oben)','1st strip (top)'],
+'2-я полоса':['2. Streifen','2nd strip'],
+'3-я полоса':['3. Streifen','3rd strip'],
+'4-я полоса (низ)':['4. Streifen (unten)','4th strip (bottom)'],
+'№{n} — {p}':['Nr. {n} – {p}','No. {n} – {p}'],
+'печатать':['drucken','print'],
+'DHL-марка (PDF)':['DHL-Marke (PDF)','DHL label (PDF)'],
+'Адрес':['Adresse','Address'],
+'Выбрать PDF или перетащить сюда':['PDF wählen oder hierher ziehen','Choose a PDF or drop it here'],
+'Изменить выделение':['Auswahl ändern','Change selection'],
+'Пометка':['Vermerk','Note'],
+'Получатель':['Empfänger','Recipient'],
+'— нет —':['— keiner —','— none —'],
+'Firma (если есть)':['Firma (falls vorhanden)','Company (optional)'],
+'Vorname':['Vorname','First name'],
+'Name':['Name','Last name'],
+'Adresszusatz (c/o, Etage, Postnummer…)':['Adresszusatz (c/o, Etage, Postnummer…)','Address line 2 (c/o, floor, Postnummer…)'],
+'Straße':['Straße','Street'],
+'Nr.':['Nr.','No.'],
+'PLZ':['PLZ','Postcode'],
+'Ort':['Ort','City'],
+'Land (пусто = Deutschland)':['Land (leer = Deutschland)','Country (empty = Germany)'],
+'Вставить адрес из текста':['Adresse aus Text einfügen','Paste address from text'],
+'Скопируйте сюда адрес целиком, например из письма или с eBay':['Ganze Adresse hier einfügen, z. B. aus einer E-Mail oder von eBay','Paste the whole address here, e.g. from an email or eBay'],
+'Разложить по полям':['In Felder aufteilen','Split into fields'],
+'Конверт {n}':['Umschlag {n}','Envelope {n}'],
+'Конверт с окошком — печатать только марку':['Fensterumschlag – nur die Marke drucken','Window envelope – print the stamp only'],
+'Сколько конвертов':['Anzahl Umschläge','Number of envelopes'],
+'Адрес виден в окошке, поэтому печатается только марка справа вверху: на каждый конверт своя.':['Die Adresse ist im Fenster sichtbar, deshalb wird nur die Marke oben rechts gedruckt – auf jeden Umschlag eine eigene.','The address shows through the window, so only the stamp is printed top right – a separate one on each envelope.'],
+'Каждый получатель — отдельный конверт.':['Jeder Empfänger – ein eigener Umschlag.','Each recipient is a separate envelope.'],
+'+ Ещё получатель (ещё конверт)':['+ Weiterer Empfänger (weiterer Umschlag)','+ Another recipient (another envelope)'],
+'Формат конверта':['Umschlagformat','Envelope size'],
+'DL — 220 × 110 мм (длинный, лист A4 втрое)':['DL – 220 × 110 mm (lang, A4 gedrittelt)','DL – 220 × 110 mm (long, A4 folded in three)'],
+'C6 — 162 × 114 мм (лист A4 вчетверо)':['C6 – 162 × 114 mm (A4 geviertelt)','C6 – 162 × 114 mm (A4 folded in four)'],
+'C6/5 — 229 × 114 мм':['C6/5 – 229 × 114 mm','C6/5 – 229 × 114 mm'],
+'C5 — 229 × 162 мм (лист A4 пополам)':['C5 – 229 × 162 mm (A4 halbiert)','C5 – 229 × 162 mm (A4 folded in half)'],
+'C4 — 324 × 229 мм (лист A4 целиком)':['C4 – 324 × 229 mm (A4 ungefaltet)','C4 – 324 × 229 mm (A4 unfolded)'],
+'B6 — 176 × 125 мм':['B6 – 176 × 125 mm','B6 – 176 × 125 mm'],
+'Свой размер…':['Eigene Größe…','Custom size…'],
+'Пометка над адресом':['Vermerk über der Adresse','Note above the address'],
+'Ширина, мм':['Breite, mm','Width, mm'],
+'Высота, мм':['Höhe, mm','Height, mm'],
+'Сдвиг адреса вправо, мм':['Adresse nach rechts, mm','Move address right, mm'],
+'Сдвиг адреса вниз, мм':['Adresse nach unten, mm','Move address down, mm'],
+'Печатать отправителя (слева вверху)':['Absender drucken (oben links)','Print sender (top left)'],
+'Марки (Internetmarke)':['Briefmarken (Internetmarke)','Stamps (Internetmarke)'],
+'Купите марки на deutschepost.de/internetmarke, выберите при покупке формат PDF на обычном листе A4 и загрузите PDF сюда. Каждый конверт получит свою марку по порядку — одна марка печатается только один раз.':['Kaufen Sie die Marken auf deutschepost.de/internetmarke, wählen Sie beim Kauf das PDF-Format auf normalem A4-Papier und laden Sie das PDF hier hoch. Jeder Umschlag bekommt der Reihe nach seine eigene Marke – jede Marke wird nur einmal gedruckt.','Buy stamps at deutschepost.de/internetmarke, choose the PDF format on plain A4 paper when buying and upload the PDF here. Each envelope gets its own stamp in order – each stamp is printed only once.'],
+'+ Добавить марки из PDF':['+ Marken aus PDF hinzufügen','+ Add stamps from PDF'],
+'Печать прошла и марки уже на конвертах?':['Druck erfolgreich und Marken sind auf den Umschlägen?','Printed successfully and the stamps are on the envelopes?'],
+'Да, убрать напечатанные марки':['Ja, gedruckte Marken entfernen','Yes, remove the printed stamps'],
+'Рамка по краю (для пробы на бумаге)':['Rahmen am Rand (für einen Probedruck auf Papier)','Frame along the edge (for a test on paper)'],
+'Настройка под принтер':['Druckereinstellung','Printer setup'],
+'Если на конверте всё съехало: нажмите «Пробная печать с линейкой», напечатайте её на конверт и посмотрите, какие числа стоят у краёв. Ниже введите поправку.':['Wenn alles verrutscht ist: „Probedruck mit Lineal“ drücken, auf einen Umschlag drucken und ablesen, welche Zahlen an den Kanten stehen. Unten die Korrektur eingeben.','If everything is shifted: press “Test print with ruler”, print it on an envelope and read the numbers at the edges. Enter the correction below.'],
+'Пробная печать с линейкой':['Probedruck mit Lineal','Test print with ruler'],
+'Поправка: сдвинуть всё вправо, мм (влево — минус)':['Korrektur: alles nach rechts, mm (links = minus)','Correction: move everything right, mm (left = minus)'],
+'Сдвинуть всё вниз, мм (вверх — минус)':['Alles nach unten, mm (oben = minus)','Move everything down, mm (up = minus)'],
+'Как печатать':['Druckart','How to print'],
+'Лист A4 (Brother DCP-L3520CDW и похожие — по умолчанию)':['A4-Blatt (Brother DCP-L3520CDW u. ä. – Standard)','A4 sheet (Brother DCP-L3520CDW and similar – default)'],
+'Размер страницы = размер конверта':['Seitengröße = Umschlaggröße','Page size = envelope size'],
+'Поворот страницы (если принтер берёт конверт короткой стороной вперёд)':['Seite drehen (wenn der Drucker den Umschlag mit der kurzen Seite zuerst einzieht)','Rotate page (if the printer feeds the envelope short edge first)'],
+'Без поворота':['Nicht drehen','No rotation'],
+'Повернуть на 90° по часовой':['90° im Uhrzeigersinn','90° clockwise'],
+'Повернуть на 90° против часовой':['90° gegen den Uhrzeigersinn','90° counter-clockwise'],
+'марка':['Marke','stamp'],
+'[окошко с адресом]':['[Adressfenster]','[address window]'],
+'Пунктир — где должен быть край конверта. Сфотографируйте конверт целиком.':['Gestrichelt: hier sollte die Umschlagkante sein. Fotografieren Sie den ganzen Umschlag.','Dashed line: where the envelope edge should be. Take a photo of the whole envelope.'],
+'↑ ВЕРХ КОНВЕРТА ↑  Пробная печать {w} × {h}':['↑ OBERKANTE ↑  Probedruck {w} × {h}','↑ TOP OF ENVELOPE ↑  Test print {w} × {h}'],
+'Масштаб DHL-марок: {l}.':['Maßstab der DHL-Marken: {l}.','DHL label scale: {l}.'],
+'№{n}: {p} % от оригинала':['Nr. {n}: {p} % des Originals','No. {n}: {p} % of original'],
+'Загружаю…':['Lade…','Loading…'],
+'Рендерю страницу…':['Seite wird gerendert…','Rendering page…'],
+'Страница {n}':['Seite {n}','Page {n}'],
+'PDF-модуль не загрузился':['PDF-Modul nicht geladen','PDF module did not load'],
+'файл открывается слишком долго':['die Datei lädt zu lange','the file takes too long to open'],
+'Не удалось открыть «{f}»: {e}. Попробуйте ещё раз или пришлите мне этот текст.':['„{f}“ konnte nicht geöffnet werden: {e}. Bitte erneut versuchen.','Could not open “{f}”: {e}. Please try again.'],
+'Марки не найдены автоматически — обведите каждую марку пальцем или мышью.':['Keine Marken automatisch gefunden – umrahmen Sie jede Marke mit Finger oder Maus.','No stamps found automatically – draw a box around each stamp.'],
+'Готово — взять марок: {n}':['Fertig – {n} Marken übernehmen','Done – take {n} stamps'],
+'Ошибка: {e}':['Fehler: {e}','Error: {e}'],
+'Печать здесь заблокирована: программа открыта внутри другого окна (например, в предпросмотре приложения Claude). Скачайте файл versand-etiketten.html, откройте его двойным щелчком в Chrome или Edge и нажмите «Печатать» там.':['Drucken ist hier blockiert: das Programm läuft in einem anderen Fenster (z. B. in der Vorschau der Claude-App). Öffnen Sie es direkt in Chrome oder Edge und drücken Sie dort „Drucken“.','Printing is blocked here: the program is open inside another window (e.g. the Claude app preview). Open it directly in Chrome or Edge and press “Print” there.'],
+'Для конвертов с окошком сначала добавьте марки из PDF.':['Für Fensterumschläge zuerst Marken aus einem PDF hinzufügen.','For window envelopes, first add stamps from a PDF.'],
+'Впишите хотя бы один адрес получателя.':['Bitte mindestens eine Empfängeradresse eingeben.','Enter at least one recipient address.'],
+'Окно печати не открылось. Попробуйте Ctrl+P (на Mac — Cmd+P) или откройте файл в Chrome / Edge.':['Der Druckdialog hat sich nicht geöffnet. Versuchen Sie Strg+P (Mac: Cmd+P) oder öffnen Sie es in Chrome / Edge.','The print dialog did not open. Try Ctrl+P (Mac: Cmd+P) or open it in Chrome / Edge.'],
+'Марок: {m}.':['Marken: {m}.','Stamps: {m}.'],
+'Марок: {m}. На {n} конверт(ов) уйдёт {k}, останется {r}.':['Marken: {m}. Für {n} Umschlag/Umschläge werden {k} verwendet, {r} bleiben übrig.','Stamps: {m}. {k} will be used for {n} envelope(s), {r} left over.'],
+'Марок: {m}, конвертов: {n} — {d} конверт(ов) будут без марки.':['Marken: {m}, Umschläge: {n} – {d} Umschlag/Umschläge ohne Marke.','Stamps: {m}, envelopes: {n} – {d} envelope(s) without a stamp.'],
+'— {n} шт.':['– {n} Stück','– {n} pcs'],
+'Отправитель {n}':['Absender {n}','Sender {n}'],
+'Версия {v}':['Version {v}','Version {v}'],
+'Загружаю обновление…':['Update wird geladen…','Downloading update…'],
+'Загружаю обновление… {p} %':['Update wird geladen… {p} %','Downloading update… {p} %'],
+'Не удалось проверить обновления: {e}':['Update-Prüfung fehlgeschlagen: {e}','Could not check for updates: {e}'],
+'Есть новая версия {v}.':['Neue Version {v} verfügbar.','New version {v} available.'],
+'Установить':['Installieren','Install'],
+'У вас последняя версия.':['Sie haben die neueste Version.','You have the latest version.'],
+'Ошибка загрузки обновления: {e}':['Fehler beim Laden des Updates: {e}','Update download failed: {e}'],
+'Проверяю…':['Prüfe…','Checking…'],
+'Язык':['Sprache','Language'],
+// paragraphs with markup (data-t)
+'h_sheet':['Wählen Sie für jedes Viertel: <b>DHL-Marke (PDF)</b> – das auf dhl.de gekaufte PDF hochladen – oder <b>Adresse</b> – ein einfaches Adressetikett. Bereits benutzte Plätze mit dem Haken „drucken“ abschalten.','For each quarter choose: <b>DHL label (PDF)</b> – upload the PDF bought on dhl.de – or <b>Address</b> – a simple address label. Switch off places already used with the “print” checkbox.'],
+'h_app':['Nach „Drucken“ öffnet sich der Android-Druckdialog: Drucker und Papier <b>A4</b> wählen. Machen Sie einen Testdruck auf normalem Papier, halten Sie ihn gegen das Licht auf den Etikettenbogen und korrigieren Sie bei Bedarf die Verschiebung.','After “Print” the Android print dialog opens: choose the printer and paper <b>A4</b>. Make a test print on plain paper, hold it against the label sheet in front of a light and adjust the shift if needed.'],
+'h_pc':['Im Druckdialog: Skalierung <b>100 % / „Tatsächliche Größe“</b>, Ränder <b>keine</b>, Kopf- und Fußzeilen aus. Machen Sie einen Testdruck auf normalem Papier, halten Sie ihn gegen das Licht auf den Etikettenbogen und korrigieren Sie bei Bedarf die Verschiebung.','In the print dialog: scale <b>100 % / “Actual size”</b>, margins <b>none</b>, headers and footers off. Make a test print on plain paper, hold it against the label sheet in front of a light and adjust the shift if needed.'],
+'h_env':['Ohne geladene Marke bleibt oben rechts Platz für eine normale Briefmarke. Umschlag mit der Oberkante voran in die manuelle Zufuhr schieben und die Führungen beidseitig anlegen, damit er genau mittig steht. Im Druckdialog Papier <b>A4</b> lassen.','Without a loaded stamp, space is left top right for a normal stamp. Feed the envelope top edge first into the manual slot and push the guides against both sides so it sits exactly in the middle. Leave the paper at <b>A4</b> in the print dialog.'],
+'SchellWerk\nИмя Фамилия\nStraße 1\n12345 Stadt':['SchellWerk\nVorname Name\nStraße 1\n12345 Stadt','SchellWerk\nFirst Last\nStraße 1\n12345 City'],
+};
+let LANG=(()=>{try{const l=JSON.parse(localStorage.getItem('versand-etiketten-v2')||'{}').lang;if(l)return l}catch(e){}
+  const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('ru')?'ru':n?'en':'ru'})();
+function T(k,v){let s=k;if(LANG!=='ru'&&I18N[k])s=I18N[k][LANG==='de'?0:1];if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+// translate static and generated text in place; the Russian original is kept on the node so the language can be switched back
+const SKIP='.a,.esnd,.snd,input,textarea,script,style,#sheet .rcp';
+function trNode(n){
+  if(n.nodeType===3){const raw=n.__ru!==undefined?n.__ru:n.data,t=raw.trim();if(!t)return;
+    if(n.__ru===undefined){if(!I18N[t])return;n.__ru=raw}
+    const nv=LANG==='ru'?n.__ru:raw.replace(t,T(t));if(n.data!==nv)n.data=nv;return}
+  if(n.nodeType!==1||n.closest&&n.closest(SKIP)&&!n.matches('input,textarea'))return;
+  for(const a of['placeholder','title']){if(!n.hasAttribute||!n.hasAttribute(a))continue;const k='__ru_'+a,raw=n[k]!==undefined?n[k]:n.getAttribute(a);
+    if(n[k]===undefined){if(!I18N[raw])continue;n[k]=raw}const nv=LANG==='ru'?n[k]:T(raw);if(n.getAttribute(a)!==nv)n.setAttribute(a,nv)}
+  if(n.dataset&&n.dataset.t){if(n.__ruHTML===undefined)n.__ruHTML=n.innerHTML;const nv=LANG==='ru'?n.__ruHTML:T(n.dataset.t);if(n.innerHTML!==nv)n.innerHTML=nv;return}
+  if(n.matches&&n.matches('input,textarea'))return;
+  for(const c of n.childNodes)trNode(c);
+}
+const trObs=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}});
+function applyLang(){document.documentElement.lang=LANG;trNode(document.body);
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG))}
+
 const names={grid:['вверху слева','вверху справа','внизу слева','внизу справа'],strip:['1-я полоса (верх)','2-я полоса','3-я полоса','4-я полоса (низ)']};
 
 const pdfjsLib=window.pdfjsLib||globalThis['pdfjs-dist/build/pdf'];
 const showErr=m=>{const e=$('err');e.textContent=m;e.style.display=m?'block':'none'};
-window.addEventListener('error',e=>showErr('Ошибка: '+(e.message||e)));
-window.addEventListener('unhandledrejection',e=>showErr('Ошибка: '+((e.reason&&e.reason.message)||e.reason)));
+window.addEventListener('error',e=>showErr(T('Ошибка: {e}',{e:e.message||e})));
+window.addEventListener('unhandledrejection',e=>showErr(T('Ошибка: {e}',{e:(e.reason&&e.reason.message)||e.reason})));
 // never let the browser open a dropped PDF instead of the program
 ['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{e.preventDefault()}));
 window.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('.slot'))return;const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)openFile(freeSlot(),f)});
@@ -371,7 +542,7 @@ function parseAddr(text){
 function buildSlots(){
   $('slots').innerHTML=st.slots.map((s,i)=>`
    <div class="slot${s.on?'':' off'}" data-i="${i}">
-     <b>№${i+1} — ${names[st.layout][i]}</b>
+     <b>${T('№{n} — {p}',{n:i+1,p:T(names[st.layout][i])})}</b>
      <label class="chk"><input type="checkbox" class="on" ${s.on?'checked':''}> печатать</label>
      <div class="tabs"><button class="md ${s.mode==='pdf'?'on':''}" data-m="pdf">DHL-марка (PDF)</button><button class="md ${s.mode==='addr'?'on':''}" data-m="addr">Адрес</button></div>
      ${s.mode==='pdf'?`
@@ -395,7 +566,7 @@ function render(){
     if(s.mode==='pdf'){
       if(!s.img)return `<div class="${cls}" style="${style}"></div>`;
       const m=+st.lm||0,aw=g.w-2*m,ah=g.h-2*m,k=Math.min(aw/s.iw,ah/s.ih);
-      info.push(`№${i+1}: ${Math.round(k*100)} % от оригинала`);
+      info.push(T('№{n}: {p} % от оригинала',{n:i+1,p:Math.round(k*100)}));
       return `<div class="${cls} img" style="${style}"><img src="${s.img}" style="width:${(s.iw*k).toFixed(2)}mm;height:${(s.ih*k).toFixed(2)}mm" alt=""></div>`;
     }
     if(!s.addr.trim())return `<div class="${cls}" style="${style}"></div>`;
@@ -404,7 +575,7 @@ function render(){
       <div class="rcp" style="font-size:${st.fs}pt"><div class="t">Empfänger</div><div class="a">${esc(s.addr.trim())}</div>
       ${s.note?`<div class="note">${esc(s.note)}</div>`:''}</div></div></div>`;
   }).join('');
-  $('scaleinfo').textContent=info.length?'Масштаб DHL-марок: '+info.join(', ')+'.':'';
+  $('scaleinfo').textContent=info.length?T('Масштаб DHL-марок: {l}.',{l:info.join(', ')}):'';
   fit();scale();
 }
 function fit(){
@@ -433,15 +604,15 @@ async function openFile(i,file,kind){
       const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
       c.getContext('2d').drawImage(im,0,0);cur.full=c;cur.mmPerPx=null;$('pg').innerHTML='';$('pg').style.display='none';
     }else{
-      if(!pdfjsLib)throw new Error('PDF-модуль не загрузился');
+      if(!pdfjsLib)throw new Error(T('PDF-модуль не загрузился'));
       const buf=new Uint8Array(await file.arrayBuffer());
-      cur.pdf=await Promise.race([pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise,new Promise((_,r)=>setTimeout(()=>r(new Error('файл открывается слишком долго')),30000))]);
+      cur.pdf=await Promise.race([pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise,new Promise((_,r)=>setTimeout(()=>r(new Error(T('файл открывается слишком долго'))),30000))]);
       $('pg').style.display=cur.pdf.numPages>1?'':'none';
-      $('pg').innerHTML=Array.from({length:cur.pdf.numPages},(_,k)=>`<option value="${k+1}">Страница ${k+1}</option>`).join('');
+      $('pg').innerHTML=Array.from({length:cur.pdf.numPages},(_,k)=>`<option value="${k+1}">${T('Страница {n}',{n:k+1})}</option>`).join('');
       await loadPage(1);
     }
     showPage();redetect();$('busy').textContent='';
-  }catch(e){$('dlg').classList.remove('open');cur=null;showErr('Не удалось открыть «'+file.name+'»: '+String(e.message||e).replace(/\.$/,'')+'. Попробуйте ещё раз или пришлите мне этот текст.')}
+  }catch(e){$('dlg').classList.remove('open');cur=null;showErr(T('Не удалось открыть «{f}»: {e}. Попробуйте ещё раз или пришлите мне этот текст.',{f:file.name,e:String(e.message||e).replace(/\.$/,'')}))}
 }
 async function loadPage(n){
   cur.page=n;$('busy').textContent='Рендерю страницу…';
@@ -540,7 +711,7 @@ function drawStamps(){
   const r=$('cv').getBoundingClientRect();
   cur.stamps.forEach((q,k)=>{const e=document.createElement('div');e.className='srect';e.dataset.n=k+1;
     e.style.cssText=`left:${q.x*r.width}px;top:${q.y*r.height}px;width:${q.w*r.width}px;height:${q.h*r.height}px`;wrap.append(e)});
-  $('ok').textContent=cur.stamps.length?`Готово — взять марок: ${cur.stamps.length}`:'Готово';
+  $('ok').textContent=cur.stamps.length?T('Готово — взять марок: {n}',{n:cur.stamps.length}):'Готово';
 }
 function drawSel(){
   const v=$('cv'),r=v.getBoundingClientRect(),q=cur.sel,e=$('sel');
@@ -630,7 +801,7 @@ $('test').addEventListener('click',()=>{const o=st.brd;st.brd=true;render();setT
 /* ---------- saved senders ---------- */
 if(!Array.isArray(st.senders)||!st.senders.length)st.senders=[{t:st.sender||''}];
 st.si=Math.min(Math.max(0,st.si|0),st.senders.length-1);
-const sLabel=(o,k)=>(o.t.split('\n').map(x=>x.trim()).filter(Boolean)[0]||'Отправитель '+(k+1)).slice(0,40);
+const sLabel=(o,k)=>(o.t.split('\n').map(x=>x.trim()).filter(Boolean)[0]||T('Отправитель {n}',{n:k+1})).slice(0,40);
 function fillSenders(){const h=st.senders.map((o,k)=>`<option value="${k}">${esc(sLabel(o,k))}</option>`).join('');
   for(const id of['ssel','ssel2']){$(id).innerHTML=h;$(id).value=String(st.si)}
   st.sender=st.senders[st.si].t;$('sender').value=st.sender;$('sdel').disabled=st.senders.length<2}
@@ -649,7 +820,7 @@ let printedStamps=0;
 function renderStamps(){
   $('stamps').innerHTML=st.stamps.map((s,k)=>`<div class="st"><img src="${s.img}" alt=""><span>${k+1}</span><button data-k="${k}" title="Убрать">×</button></div>`).join('');
   const n=envList().length,m=st.stamps.length;
-  $('stinfo').textContent=!m?'':m>=n?`Марок: ${m}. На ${n} конверт(ов) уйдёт ${Math.min(n,m)}, останется ${m-Math.min(n,m)}.`:`Марок: ${m}, конвертов: ${n} — ${n-m} конверт(ов) будут без марки.`;
+  $('stinfo').textContent=!m?'':!n?T('Марок: {m}.',{m}):m>=n?T('Марок: {m}. На {n} конверт(ов) уйдёт {k}, останется {r}.',{m,n,k:Math.min(n,m),r:m-Math.min(n,m)}):T('Марок: {m}, конвертов: {n} — {d} конверт(ов) будут без марки.',{m,n,d:n-m});
 }
 $('stamps').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k===undefined)return;st.stamps.splice(+k,1);save();renderStamps();renderEnv()});
 $('addstamp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(0,f,'stamp')});
@@ -662,7 +833,7 @@ const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Ma
 if(!Array.isArray(st.env.recs)||!st.env.recs.length)st.env.recs=[{}];
 const addrs=()=>st.env.recs.map(fmtAddr).filter(a=>a.trim());
 const envList=()=>st.env.win?Array.from({length:Math.max(1,Math.min(100,+st.env.wn||1))},()=>''):addrs();
-function buildRecs(){$('erecs').innerHTML=st.env.recs.map((r,i)=>recForm(r,i,'Конверт '+(i+1),st.env.recs.length>1)).join('')}
+function buildRecs(){$('erecs').innerHTML=st.env.recs.map((r,i)=>recForm(r,i,T('Конверт {n}',{n:i+1}),st.env.recs.length>1)).join('')}
 $('erecs').addEventListener('input',e=>{const el=e.target.closest('.rec');if(!el||!e.target.dataset.f)return;st.env.recs[+el.dataset.r][e.target.dataset.f]=e.target.value;save();renderEnv()});
 $('erecs').addEventListener('click',e=>{const el=e.target.closest('.rec');if(!el)return;const i=+el.dataset.r;
   if(e.target.classList.contains('rdel')){st.env.recs.splice(i,1);buildRecs();save();renderEnv()}
@@ -710,7 +881,7 @@ function calibHTML(){
     <g stroke="#000" fill="none">${g}</g><g font-family="Arial" font-size="2.6" fill="#000">${t}</g>
     <rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="3 2"/>
     <rect x="${W/2-62}" y="${H/2-10}" width="124" height="20" fill="#fff"/>
-    <text x="${W/2}" y="${H/2-3}" text-anchor="middle" font-family="Arial" font-size="5" font-weight="700">↑ ВЕРХ КОНВЕРТА ↑  Пробная печать ${W} × ${H}</text>
+    <text x="${W/2}" y="${H/2-3}" text-anchor="middle" font-family="Arial" font-size="5" font-weight="700">${T('↑ ВЕРХ КОНВЕРТА ↑  Пробная печать {w} × {h}',{w:W,h:H})}</text>
     <text x="${W/2}" y="${H/2+5}" text-anchor="middle" font-family="Arial" font-size="3.3">Пунктир — где должен быть край конверта. Сфотографируйте конверт целиком.</text></svg>`;
   return pageWrap(inner);
 }
@@ -722,7 +893,7 @@ function renderEnv(){
   $('ecustom').style.display=st.env.fmt==='custom'?'':'none';
   document.body.classList.toggle('win',!!st.env.win);
   const list=envList();
-  $('ecount').textContent=list.length?`— ${list.length} шт.`:'';
+  $('ecount').textContent=list.length?T('— {n} шт.',{n:list.length}):'';
   const show=list.length?list:['Max Mustermann\nMusterstraße 12\n12345 Musterstadt'];
   $('envpv').innerHTML=show.map((a,k)=>`<div class="envwrap" style="aspect-ratio:${W}/${H}">${envHTML(a,false,k)}</div>`).join('');
   $('envprint').innerHTML=list.map((a,k)=>envHTML(a,true,k)).join('');
@@ -744,22 +915,27 @@ document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click'
 renderEnv();
 window.openShared=(b64,name,mime)=>{try{if(st.mode==='env'){st.mode='sheet';save();renderEnv()}}catch(e){}
   try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
-  openFile(freeSlot(),new File([u],name||'DHL.pdf',{type:mime||'application/pdf'}))}catch(e){showErr('Ошибка: '+e.message)}};
+  openFile(freeSlot(),new File([u],name||'DHL.pdf',{type:mime||'application/pdf'}))}catch(e){showErr(T('Ошибка: {e}',{e:e.message}))}};
 window.appBack=()=>{if($('dlg').classList.contains('open')){$('dlg').classList.remove('open');cur=null;return true}return false};
 if(isApp){
   document.querySelectorAll('.pchint').forEach(e=>e.style.display='none');
   $('apphint').style.display='';$('upd').style.display='';
-  try{$('ver').textContent='Версия '+Android.version()}catch(e){}
+  try{$('ver').textContent=T('Версия {v}',{v:Android.version()})}catch(e){}
   let updUrl='',manual=false;
   const box=$('updmsg'),say=(t,btn)=>{box.innerHTML='';box.append(document.createTextNode(t));if(btn){const b=document.createElement('button');b.className='pri sm';b.textContent=btn;b.style.marginLeft='8px';b.onclick=()=>{box.textContent='Загружаю обновление…';Android.installUpdate(updUrl)};box.append(b)}};
-  window.onUpdate=r=>{if(!r.ok){if(manual)say('Не удалось проверить обновления: '+r.error);return}
-    if(r.latest>r.current&&r.url){updUrl=r.url;say('Есть новая версия '+r.name+'.','Установить')}else if(manual)say('У вас последняя версия.')};
-  window.onUpdateProgress=p=>{box.textContent=p<0?'':'Загружаю обновление… '+p+' %'};
-  window.onUpdateError=e=>say('Ошибка загрузки обновления: '+e);
+  window.onUpdate=r=>{if(!r.ok){if(manual)say(T('Не удалось проверить обновления: {e}',{e:r.error}));return}
+    if(r.latest>r.current&&r.url){updUrl=r.url;say(T('Есть новая версия {v}.',{v:r.name}),T('Установить'))}else if(manual)say('У вас последняя версия.')};
+  window.onUpdateProgress=p=>{box.textContent=p<0?'':T('Загружаю обновление… {p} %',{p})};
+  window.onUpdateError=e=>say(T('Ошибка загрузки обновления: {e}',{e}));
   $('chkupd').addEventListener('click',()=>{manual=true;say('Проверяю…');Android.checkUpdate()});
   setTimeout(()=>{try{Android.checkUpdate()}catch(e){}},1500);
 }
 syncInputs();buildSlots();render();
+function setLang(l){LANG=l;st.lang=l;save();try{window.Android&&Android.setLang&&Android.setLang(l)}catch(e){}
+  buildSlots();render();fillSenders();buildRecs();renderEnv();drawStamps&&cur&&drawStamps();applyLang()}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+st.lang=LANG;try{window.Android&&Android.setLang&&Android.setLang(LANG)}catch(e){}
+buildSlots();render();applyLang();trObs.observe(document.body,{childList:true,subtree:true,characterData:true});
 }
 </script>
 <script>if(location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>

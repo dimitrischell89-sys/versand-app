@@ -41,6 +41,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> pending;
     private boolean pageReady = false;
     private Intent pendingIntent;
+    private String lang = "ru";
+
+    private String tr(String ru, String de, String en) {
+        return "de".equals(lang) ? de : "en".equals(lang) ? en : ru;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -123,7 +128,7 @@ public class MainActivity extends Activity {
                 js("window.openShared&&openShared(" + JSONObject.quote(b64) + ","
                         + JSONObject.quote(name) + "," + JSONObject.quote(type == null ? "" : type) + ")");
             } catch (Exception e) {
-                toast("Не удалось открыть файл: " + e.getMessage());
+                toast(tr("Не удалось открыть файл: ", "Datei konnte nicht geöffnet werden: ", "Could not open file: ") + e.getMessage());
             }
         }).start();
     }
@@ -212,7 +217,7 @@ public class MainActivity extends Activity {
                             .build();
                     pm.print("Versand-Etiketten", ad, attrs);
                 } catch (Exception e) {
-                    toast("Печать не запустилась: " + e.getMessage());
+                    toast(tr("Печать не запустилась: ", "Drucken konnte nicht gestartet werden: ", "Printing could not start: ") + e.getMessage());
                 }
             });
         }
@@ -237,9 +242,14 @@ public class MainActivity extends Activity {
                             .build();
                     pm.print("Kuverts", ad, attrs);
                 } catch (Exception e) {
-                    toast("Печать не запустилась: " + e.getMessage());
+                    toast(tr("Печать не запустилась: ", "Drucken konnte nicht gestartet werden: ", "Printing could not start: ") + e.getMessage());
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void setLang(String l) {
+            lang = l == null ? "ru" : l;
         }
 
         @JavascriptInterface
@@ -323,7 +333,7 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(i);
                         } catch (Exception e) {
-                            toast("Не удалось открыть установщик: " + e.getMessage());
+                            toast(tr("Не удалось открыть установщик: ", "Installer konnte nicht geöffnet werden: ", "Could not open installer: ") + e.getMessage());
                         }
                         js("window.onUpdateProgress&&onUpdateProgress(-1)");
                     });
