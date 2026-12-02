@@ -94,6 +94,7 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 .stamps .st span{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#0a7d32;color:#fff;font:700 12px system-ui;display:flex;align-items:center;justify-content:center}
 .stamps .st button{position:absolute;right:-8px;top:-8px;min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
 .estmp{position:absolute;display:block}
+body:not(.win) .winonly,body.win .addronly{display:none!important}
 .rec{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:#fff}
 .slot .rec{border:0;padding:0;margin-top:6px}
 .rech{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
@@ -205,9 +206,12 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 
   <div class="box envonly">
     <h2>Конверты</h2>
-    <p class="hint">Каждый получатель — отдельный конверт.</p>
+    <label class="chk" style="font-size:15px;font-weight:600"><input type="checkbox" id="ewin"> Конверт с окошком — печатать только марку</label>
+    <div class="winonly"><label for="ewn">Сколько конвертов</label><input id="ewn" type="number" min="1" max="100" value="1">
+      <p class="hint">Адрес виден в окошке, поэтому печатается только марка справа вверху: на каждый конверт своя.</p></div>
+    <div class="addronly"><p class="hint">Каждый получатель — отдельный конверт.</p>
     <div id="erecs"></div>
-    <button class="sec" id="eadd" type="button" style="width:100%;margin-top:8px">+ Ещё получатель (ещё конверт)</button>
+    <button class="sec" id="eadd" type="button" style="width:100%;margin-top:8px">+ Ещё получатель (ещё конверт)</button></div>
     <div class="row">
       <div><label for="efmt">Формат конверта</label>
         <select id="efmt">
@@ -219,21 +223,21 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
           <option value="B6">B6 — 176 × 125 мм</option>
           <option value="custom">Свой размер…</option>
         </select></div>
-      <div><label for="enote">Пометка над адресом</label>
+      <div class="addronly"><label for="enote">Пометка над адресом</label>
         <select id="enote"><option value="">— нет —</option><option>Einschreiben</option><option>Einschreiben Einwurf</option><option>Warensendung</option><option>Bücher- und Warensendung</option><option>Großbrief</option><option>Maxibrief</option><option>Priority</option></select></div>
     </div>
     <div class="row" id="ecustom">
       <div><label for="ew">Ширина, мм</label><input id="ew" type="number" min="80" max="400" value="220"></div>
       <div><label for="eh">Высота, мм</label><input id="eh" type="number" min="60" max="300" value="110"></div>
     </div>
-    <div class="row">
+    <div class="row addronly">
       <div><label for="efs">Размер адреса, pt</label><input id="efs" type="number" min="8" max="24" value="12"></div>
       <div><label for="eox">Сдвиг адреса вправо, мм</label><input id="eox" type="number" step="1" value="0"></div>
       <div><label for="eoy">Сдвиг адреса вниз, мм</label><input id="eoy" type="number" step="1" value="0"></div>
     </div>
-    <label for="ssel2">Отправитель</label>
+    <div class="addronly"><label for="ssel2">Отправитель</label>
     <select id="ssel2"></select>
-    <label class="chk"><input type="checkbox" id="eshowS" checked> Печатать отправителя (слева вверху)</label>
+    <label class="chk"><input type="checkbox" id="eshowS" checked> Печатать отправителя (слева вверху)</label></div>
     <h2 style="margin-top:14px">Марки (Internetmarke)</h2>
     <p class="hint">Купите марки на deutschepost.de/internetmarke, выберите при покупке формат PDF на обычном листе A4 и загрузите PDF сюда. Каждый конверт получит свою марку по порядку — одна марка печатается только один раз.</p>
     <label class="big" style="margin-top:4px">+ Добавить марки из PDF<input type="file" id="addstamp" accept="application/pdf,.pdf,image/*"></label>
@@ -612,8 +616,9 @@ if(inFrame&&!(window.Android&&Android.print))showErr(frameMsg);
 let printed=false;window.addEventListener('beforeprint',()=>{printed=true});
 const isApp=!!(window.Android&&Android.print);
 const doPrint=(calib)=>{if(st.mode==='env'){renderEnv();if(calib===true)$('envprint').innerHTML=calibHTML()}
-  if(st.mode==='env'&&calib!==true&&!addrs().length){showErr('Впишите хотя бы один адрес получателя.');return}
-  if(st.mode==='env'&&calib!==true){printedStamps=Math.min(addrs().length,st.stamps.length);$('usedbox').style.display=printedStamps?'':'none'}
+  if(st.mode==='env'&&calib!==true&&st.env.win&&!st.stamps.length){showErr('Для конвертов с окошком сначала добавьте марки из PDF.');return}
+  if(st.mode==='env'&&calib!==true&&!st.env.win&&!addrs().length){showErr('Впишите хотя бы один адрес получателя.');return}
+  if(st.mode==='env'&&calib!==true){printedStamps=Math.min(envList().length,st.stamps.length);$('usedbox').style.display=printedStamps?'':'none'}
   if(isApp){showErr('');if(st.mode==='env'&&Android.printSize){const [PW,PH]=pdim();Android.printSize(PW,PH)}else Android.print();return}printed=false;try{window.print()}catch(e){}
   setTimeout(()=>{if(!printed)showErr(inFrame?frameMsg:'Окно печати не открылось. Попробуйте Ctrl+P (на Mac — Cmd+P) или откройте файл в Chrome / Edge.')},800)};
 $('print').addEventListener('click',()=>doPrint());
@@ -641,7 +646,7 @@ if(!Array.isArray(st.stamps))st.stamps=[];
 let printedStamps=0;
 function renderStamps(){
   $('stamps').innerHTML=st.stamps.map((s,k)=>`<div class="st"><img src="${s.img}" alt=""><span>${k+1}</span><button data-k="${k}" title="Убрать">×</button></div>`).join('');
-  const n=addrs().length,m=st.stamps.length;
+  const n=envList().length,m=st.stamps.length;
   $('stinfo').textContent=!m?'':m>=n?`Марок: ${m}. На ${n} конверт(ов) уйдёт ${Math.min(n,m)}, останется ${m-Math.min(n,m)}.`:`Марок: ${m}, конвертов: ${n} — ${n-m} конверт(ов) будут без марки.`;
 }
 $('stamps').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k===undefined)return;st.stamps.splice(+k,1);save();renderStamps();renderEnv()});
@@ -650,10 +655,11 @@ $('useddel').addEventListener('click',()=>{st.stamps.splice(0,printedStamps);pri
 /* ---------- envelopes ---------- */
 const EF={DL:[220,110],C6:[162,114],C65:[229,114],C5:[229,162],C4:[324,229],B6:[176,125]};
 st.mode=st.mode||'sheet';
-st.env=Object.assign({paper:'a4c',gx:0,gy:0,rot:0,fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
+st.env=Object.assign({win:false,wn:1,paper:'a4c',gx:0,gy:0,rot:0,fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
 const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Math.max(60,+e.h||110)]:EF[e.fmt]||EF.DL};
 if(!Array.isArray(st.env.recs)||!st.env.recs.length)st.env.recs=[{}];
 const addrs=()=>st.env.recs.map(fmtAddr).filter(a=>a.trim());
+const envList=()=>st.env.win?Array.from({length:Math.max(1,Math.min(100,+st.env.wn||1))},()=>''):addrs();
 function buildRecs(){$('erecs').innerHTML=st.env.recs.map((r,i)=>recForm(r,i,'Конверт '+(i+1),st.env.recs.length>1)).join('')}
 $('erecs').addEventListener('input',e=>{const el=e.target.closest('.rec');if(!el||!e.target.dataset.f)return;st.env.recs[+el.dataset.r][e.target.dataset.f]=e.target.value;save();renderEnv()});
 $('erecs').addEventListener('click',e=>{const el=e.target.closest('.rec');if(!el)return;const i=+el.dataset.r;
@@ -664,11 +670,12 @@ buildRecs();
 function envHTML(addr,forPrint,k){
   const e=st.env,[W,H]=esz(),m=Math.max(8,Math.min(15,H*0.09));
   const bw=Math.min(95,W-m-W*0.42),x=W-m-bw+ +e.ox,y=Math.max(H*0.42,H-m-45)+ +e.oy;
-  const snd=e.showS&&st.sender.trim()?`<div class="esnd" style="left:${m}mm;top:${m}mm;max-width:${Math.min(85,W*0.45)}mm">${esc(st.sender.trim())}</div>`:'';
+  const snd=!e.win&&e.showS&&st.sender.trim()?`<div class="esnd" style="left:${m}mm;top:${m}mm;max-width:${Math.min(85,W*0.45)}mm">${esc(st.sender.trim())}</div>`:'';
   const sp=st.stamps[k];
-  const stamp=sp?`<img class="estmp" src="${sp.img}" style="right:${m}mm;top:${m}mm;width:${sp.iw.toFixed(2)}mm;height:${sp.ih.toFixed(2)}mm" alt="">`:forPrint?'':`<div class="estamp" style="right:${m}mm;top:${m}mm;width:${Math.min(40,W*0.2)}mm;height:${Math.min(30,H*0.27)}mm">марка</div>`;
+  const sm=m+5;
+  const stamp=sp?`<img class="estmp" src="${sp.img}" style="right:${sm}mm;top:${m}mm;width:${sp.iw.toFixed(2)}mm;height:${sp.ih.toFixed(2)}mm" alt="">`:forPrint?'':`<div class="estamp" style="right:${sm}mm;top:${m}mm;width:${Math.min(40,W*0.2)}mm;height:${Math.min(30,H*0.27)}mm">марка</div>`;
   const inner=`${snd}${stamp}
-    <div class="ercp" style="left:${x}mm;top:${y}mm;width:${bw}mm;font-size:${e.fs}pt">${e.note?`<div class="enote">${esc(e.note)}</div>`:''}<div class="a">${esc(addr)}</div></div>`;
+    ${e.win?(forPrint?'':`<div class="ercp" style="left:${m+10}mm;top:${H*0.45}mm;color:#aaa;font-size:9pt">[окошко с адресом]</div>`):`<div class="ercp" style="left:${x}mm;top:${y}mm;width:${bw}mm;font-size:${e.fs}pt">${e.note?`<div class="enote">${esc(e.note)}</div>`:''}<div class="a">${esc(addr)}</div></div>`}`;
   return forPrint?pageWrap(inner):`<div class="envpage${e.brd?' border':''}" style="width:${W}mm;height:${H}mm">${inner}</div>`;
 }
 // printed page: printer correction (shift) and optional 90° turn for printers that take envelopes short edge first
@@ -711,7 +718,8 @@ function renderEnv(){
   const [W,H]=esz();
   const[PW,PH]=pdim();$('pagestyle').textContent=st.mode==='env'?`@media print{@page{size:${PW}mm ${PH}mm;margin:0}}`:'@media print{@page{size:A4 portrait;margin:0}}';
   $('ecustom').style.display=st.env.fmt==='custom'?'':'none';
-  const list=addrs();
+  document.body.classList.toggle('win',!!st.env.win);
+  const list=envList();
   $('ecount').textContent=list.length?`— ${list.length} шт.`:'';
   const show=list.length?list:['Max Mustermann\nMusterstraße 12\n12345 Musterstadt'];
   $('envpv').innerHTML=show.map((a,k)=>`<div class="envwrap" style="aspect-ratio:${W}/${H}">${envHTML(a,false,k)}</div>`).join('');
@@ -721,10 +729,11 @@ function renderEnv(){
 }
 function scaleEnv(){document.querySelectorAll('#envpv .envwrap').forEach(w=>{const p=w.firstElementChild;if(p&&p.offsetWidth)p.style.transform=`scale(${w.clientWidth/p.offsetWidth})`})}
 const ro2=new ResizeObserver(scaleEnv);ro2.observe($('envpv'));
-const EK={epaper:'paper',egx:'gx',egy:'gy',erot:'rot',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
+const EK={ewn:'wn',epaper:'paper',egx:'gx',egy:'gy',erot:'rot',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
 for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['fmt','note','paper'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
   if(k==='fmt'&&e.target.value!=='custom'){[st.env.w,st.env.h]=EF[e.target.value];$('ew').value=st.env.w;$('eh').value=st.env.h}save();renderEnv()})}
 $('ecal').addEventListener('click',()=>doPrint(true));
+$('ewin').checked=!!st.env.win;$('ewin').addEventListener('change',e=>{st.env.win=e.target.checked;if(st.env.win&&st.stamps.length&&(+st.env.wn||1)<2){st.env.wn=st.stamps.length;$('ewn').value=st.env.wn}save();renderEnv()});
 $('eshowS').checked=st.env.showS;$('ebrd').checked=st.env.brd;
 $('eshowS').addEventListener('change',e=>{st.env.showS=e.target.checked;save();renderEnv()});
 $('ebrd').addEventListener('change',e=>{st.env.brd=e.target.checked;save();renderEnv()});
