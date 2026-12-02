@@ -217,6 +217,30 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Envelope printing: page size in mm (width x height as seen on screen). */
+        @JavascriptInterface
+        public void printSize(final double wMm, final double hMm) {
+            runOnUiThread(() -> {
+                try {
+                    int a = (int) Math.round(Math.min(wMm, hMm) / 25.4 * 1000);
+                    int b = (int) Math.round(Math.max(wMm, hMm) / 25.4 * 1000);
+                    PrintAttributes.MediaSize ms = new PrintAttributes.MediaSize(
+                            "env_" + a + "x" + b, "Kuvert " + Math.round(wMm) + " x " + Math.round(hMm) + " mm", a, b);
+                    if (wMm > hMm) ms = ms.asLandscape();
+                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                    PrintDocumentAdapter ad = web.createPrintDocumentAdapter("Kuverts");
+                    PrintAttributes attrs = new PrintAttributes.Builder()
+                            .setMediaSize(ms)
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
+                            .build();
+                    pm.print("Kuverts", ad, attrs);
+                } catch (Exception e) {
+                    toast("Печать не запустилась: " + e.getMessage());
+                }
+            });
+        }
+
         @JavascriptInterface
         public String version() {
             return versionName();

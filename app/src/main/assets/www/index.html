@@ -41,6 +41,21 @@ textarea{resize:vertical;min-height:96px}
 .thumb img{width:54px;height:80px;object-fit:contain;border:1px solid var(--line);background:#fff}
 .thumb .b{display:flex;flex-direction:column;gap:4px;flex:1}
 .hint{font-size:13px;color:#4a5866}
+.modes{display:flex;gap:6px;margin-bottom:16px}
+.modes button{flex:1;min-height:48px;font-weight:700;background:#fff;border:2px solid var(--line);color:var(--ink)}
+.modes button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+body.env .sheetonly,body:not(.env) .envonly{display:none!important}
+#envpv{display:flex;flex-direction:column;gap:12px}
+.envwrap{position:relative;width:100%;background:#fff;box-shadow:0 2px 12px #0002;overflow:hidden}
+.envpage{width:220mm;height:110mm;position:relative;background:#fff;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000}
+.envwrap .envpage{position:absolute;top:0;left:0;transform-origin:0 0}
+.envpage.border{outline:.3mm dashed #999;outline-offset:-.3mm}
+.esnd{position:absolute;font-size:8pt;line-height:1.25;white-space:pre-line}
+.ercp{position:absolute;white-space:pre-line;line-height:1.3}
+.ercp .a::first-line{font-weight:700}
+.enote{font-weight:700;font-size:10pt;margin-bottom:2mm;text-decoration:underline}
+.estamp{position:absolute;border:.3mm dashed #bbb;color:#999;font-size:8pt;display:flex;align-items:center;justify-content:center;text-align:center}
+#envprint{display:none}
 #err{display:none;background:#fde8e8;color:#8a0010;border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin:12px 20px 0;font-size:14px}
 .big{display:inline-flex;align-items:center;background:var(--acc);color:#fff;font-weight:700;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:42px}.big input{display:none}
 .warn{font-size:13px;background:#fff4d6;border-left:4px solid var(--yel);padding:8px 10px;border-radius:6px}
@@ -78,6 +93,11 @@ textarea{resize:vertical;min-height:96px}
   .sheetwrap{width:210mm;height:297mm;aspect-ratio:auto;box-shadow:none;overflow:visible}
   #sheet{transform:none!important}
   .lab.empty{background:none}
+  body.env .pv,body.env main{display:none!important}
+  body.env #envprint{display:block!important}
+  #envprint .envpage{page-break-after:always;break-after:page}
+  #envprint .envpage:last-child{page-break-after:auto;break-after:auto}
+  .estamp{display:none!important}
 }
 </style>
 <script>/**
@@ -127,22 +147,23 @@ textarea{resize:vertical;min-height:96px}
 </head>
 <body>
 <header>
-  <h1>Versand-Etiketten — A4, 4 наклейки</h1>
-  <label class="big">+ Добавить DHL-PDF<input type="file" id="addpdf" accept="application/pdf,.pdf,image/*"></label>
-  <button class="sec" id="test">Тестовая печать (рамки)</button>
+  <h1>Versand-Etiketten</h1>
+  <label class="big sheetonly">+ Добавить DHL-PDF<input type="file" id="addpdf" accept="application/pdf,.pdf,image/*"></label>
+  <button class="sec sheetonly" id="test">Тестовая печать (рамки)</button>
   <button class="pri" id="print">Печатать</button>
 </header>
 <div id="err"></div>
 <main>
 <div class="ctl">
-  <div class="box">
+  <div class="modes"><button data-mode="sheet">Наклейки A4</button><button data-mode="env">Конверты</button></div>
+  <div class="box sheetonly">
     <h2>Наклейки на листе</h2>
     <p class="hint">Для каждой четверти выберите: <b>DHL-марка (PDF)</b> — загрузите PDF, купленный на dhl.de, или <b>Адрес</b> — простая адресная наклейка. Уже использованные места отключите галочкой «печатать».</p>
     <div class="slots" id="slots"></div>
     <div class="row" style="margin-top:10px"><button class="sec" id="clear">Очистить всё</button></div>
   </div>
 
-  <div class="box">
+  <div class="box sheetonly">
     <h2>Настройки листа</h2>
     <div class="row">
       <div><label for="layout">Разметка листа</label>
@@ -162,6 +183,38 @@ textarea{resize:vertical;min-height:96px}
     <p class="hint pchint">В окне печати: масштаб <b>100 % / «Фактический размер»</b>, поля <b>нет</b>, колонтитулы выключить. Сделайте тестовую печать на обычной бумаге, приложите к листу наклеек на просвет и при необходимости поправьте сдвиг.</p>
   </div>
 
+  <div class="box envonly">
+    <h2>Конверты</h2>
+    <label for="elist">Получатели — каждый адрес через пустую строку, на каждый адрес свой конверт</label>
+    <textarea id="elist" rows="9" placeholder="Anna Beispiel&#10;Lange Straße 12&#10;80331 München&#10;&#10;Jan de Vries&#10;Keizersgracht 1&#10;1015 Amsterdam&#10;Niederlande"></textarea>
+    <div class="row">
+      <div><label for="efmt">Формат конверта</label>
+        <select id="efmt">
+          <option value="DL">DL — 220 × 110 мм (длинный, лист A4 втрое)</option>
+          <option value="C6">C6 — 162 × 114 мм (лист A4 вчетверо)</option>
+          <option value="C65">C6/5 — 229 × 114 мм</option>
+          <option value="C5">C5 — 229 × 162 мм (лист A4 пополам)</option>
+          <option value="C4">C4 — 324 × 229 мм (лист A4 целиком)</option>
+          <option value="B6">B6 — 176 × 125 мм</option>
+          <option value="custom">Свой размер…</option>
+        </select></div>
+      <div><label for="enote">Пометка над адресом</label>
+        <select id="enote"><option value="">— нет —</option><option>Einschreiben</option><option>Einschreiben Einwurf</option><option>Warensendung</option><option>Bücher- und Warensendung</option><option>Großbrief</option><option>Maxibrief</option><option>Priority</option></select></div>
+    </div>
+    <div class="row" id="ecustom">
+      <div><label for="ew">Ширина, мм</label><input id="ew" type="number" min="80" max="400" value="220"></div>
+      <div><label for="eh">Высота, мм</label><input id="eh" type="number" min="60" max="300" value="110"></div>
+    </div>
+    <div class="row">
+      <div><label for="efs">Размер адреса, pt</label><input id="efs" type="number" min="8" max="24" value="12"></div>
+      <div><label for="eox">Сдвиг адреса вправо, мм</label><input id="eox" type="number" step="1" value="0"></div>
+      <div><label for="eoy">Сдвиг адреса вниз, мм</label><input id="eoy" type="number" step="1" value="0"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="eshowS" checked> Печатать отправителя (слева вверху)</label>
+    <label class="chk"><input type="checkbox" id="ebrd"> Рамка по краю (для пробы на бумаге)</label>
+    <p class="hint">Отправитель берётся из поля «Отправитель» ниже. Справа вверху оставлено место для марки. В окне печати выберите <b>размер бумаги = формат конверта</b> (например «DL» или «Envelope DL»), конверт положите в ручную подачу так, как нарисовано на принтере. Сначала попробуйте на обычном листе бумаги.</p>
+  </div>
+
   <div class="box" id="upd" style="display:none">
     <h2>Приложение</h2>
     <div class="row" style="align-items:center"><span class="hint" id="ver"></span><button class="sec sm" id="chkupd" style="flex:0 0 auto">Проверить обновления</button></div>
@@ -169,25 +222,31 @@ textarea{resize:vertical;min-height:96px}
   </div>
 
   <div class="box">
-    <h2>Для адресных наклеек</h2>
+    <h2>Отправитель и адресные наклейки</h2>
     <label for="sender">Отправитель (Absender)</label>
     <textarea id="sender" rows="4" placeholder="SchellWerk&#10;Имя Фамилия&#10;Straße 1&#10;12345 Stadt"></textarea>
-    <div class="row">
+    <div class="row sheetonly">
       <div><label for="fs">Размер адреса, pt</label><input id="fs" type="number" min="9" max="28" value="16"></div>
       <div><label for="pd">Отступ текста, мм</label><input id="pd" type="number" min="2" max="20" value="8"></div>
     </div>
-    <label class="chk"><input type="checkbox" id="showS" checked> Печатать отправителя</label>
+    <label class="chk sheetonly"><input type="checkbox" id="showS" checked> Печатать отправителя</label>
   </div>
 </div>
 
 <div class="pv">
-  <div class="box">
+  <div class="box envonly">
+    <h2>Предпросмотр конвертов <span class="hint" id="ecount"></span></h2>
+    <div id="envpv"></div>
+  </div>
+  <div class="box sheetonly">
     <h2 class="pvh">Предпросмотр листа</h2>
     <div class="sheetwrap" id="wrap"><div id="sheet"></div></div>
     <p class="hint pvh" id="scaleinfo"></p>
   </div>
 </div>
 </main>
+<div id="envprint"></div>
+<style id="pagestyle">@media print{@page{size:A4 portrait;margin:0}}</style>
 
 
 <div id="dlg"><div class="in">
@@ -425,11 +484,52 @@ const frameMsg='Печать здесь заблокирована: програ
 if(inFrame&&!(window.Android&&Android.print))showErr(frameMsg);
 let printed=false;window.addEventListener('beforeprint',()=>{printed=true});
 const isApp=!!(window.Android&&Android.print);
-const doPrint=()=>{if(isApp){showErr('');Android.print();return}printed=false;try{window.print()}catch(e){}
+const doPrint=()=>{if(st.mode==='env'&&!addrs().length){showErr('Впишите хотя бы один адрес получателя.');return}
+  if(isApp){showErr('');if(st.mode==='env'&&Android.printSize){const [W,H]=esz();Android.printSize(W,H)}else Android.print();return}printed=false;try{window.print()}catch(e){}
   setTimeout(()=>{if(!printed)showErr(inFrame?frameMsg:'Окно печати не открылось. Попробуйте Ctrl+P (на Mac — Cmd+P) или откройте файл в Chrome / Edge.')},800)};
 $('print').addEventListener('click',doPrint);
 $('test').addEventListener('click',()=>{const o=st.brd;st.brd=true;render();setTimeout(()=>{doPrint();st.brd=o;render()},50)});
-window.openShared=(b64,name,mime)=>{try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+
+/* ---------- envelopes ---------- */
+const EF={DL:[220,110],C6:[162,114],C65:[229,114],C5:[229,162],C4:[324,229],B6:[176,125]};
+st.mode=st.mode||'sheet';
+st.env=Object.assign({fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
+const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Math.max(60,+e.h||110)]:EF[e.fmt]||EF.DL};
+const addrs=()=>st.env.list.split(/\n\s*\n/).map(a=>a.trim()).filter(Boolean);
+function envHTML(addr,forPrint){
+  const e=st.env,[W,H]=esz(),m=Math.max(8,Math.min(15,H*0.09));
+  const bw=Math.min(95,W-m-W*0.42),x=W-m-bw+ +e.ox,y=Math.max(H*0.42,H-m-45)+ +e.oy;
+  const snd=e.showS&&st.sender.trim()?`<div class="esnd" style="left:${m}mm;top:${m}mm;max-width:${Math.min(85,W*0.45)}mm">${esc(st.sender.trim())}</div>`:'';
+  const stamp=forPrint?'':`<div class="estamp" style="right:${m}mm;top:${m}mm;width:${Math.min(40,W*0.2)}mm;height:${Math.min(30,H*0.27)}mm">марка</div>`;
+  return `<div class="envpage${e.brd?' border':''}" style="width:${W}mm;height:${H}mm">${snd}${stamp}
+    <div class="ercp" style="left:${x}mm;top:${y}mm;width:${bw}mm;font-size:${e.fs}pt">${e.note?`<div class="enote">${esc(e.note)}</div>`:''}<div class="a">${esc(addr)}</div></div></div>`;
+}
+function renderEnv(){
+  document.body.classList.toggle('env',st.mode==='env');
+  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===st.mode));
+  const [W,H]=esz();
+  $('pagestyle').textContent=st.mode==='env'?`@media print{@page{size:${W}mm ${H}mm;margin:0}}`:'@media print{@page{size:A4 portrait;margin:0}}';
+  $('ecustom').style.display=st.env.fmt==='custom'?'':'none';
+  const list=addrs();
+  $('ecount').textContent=list.length?`— ${list.length} шт.`:'';
+  const show=list.length?list:['Max Mustermann\nMusterstraße 12\n12345 Musterstadt'];
+  $('envpv').innerHTML=show.map(a=>`<div class="envwrap" style="aspect-ratio:${W}/${H}">${envHTML(a,false)}</div>`).join('');
+  $('envprint').innerHTML=list.map(a=>envHTML(a,true)).join('');
+  scaleEnv();
+}
+function scaleEnv(){document.querySelectorAll('#envpv .envwrap').forEach(w=>{const p=w.firstElementChild;if(p&&p.offsetWidth)p.style.transform=`scale(${w.clientWidth/p.offsetWidth})`})}
+const ro2=new ResizeObserver(scaleEnv);ro2.observe($('envpv'));
+const EK={elist:'list',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
+for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['list','fmt','note'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
+  if(k==='fmt'&&e.target.value!=='custom'){[st.env.w,st.env.h]=EF[e.target.value];$('ew').value=st.env.w;$('eh').value=st.env.h}save();renderEnv()})}
+$('eshowS').checked=st.env.showS;$('ebrd').checked=st.env.brd;
+$('eshowS').addEventListener('change',e=>{st.env.showS=e.target.checked;save();renderEnv()});
+$('ebrd').addEventListener('change',e=>{st.env.brd=e.target.checked;save();renderEnv()});
+$('sender').addEventListener('input',()=>renderEnv());
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{st.mode=b.dataset.mode;save();renderEnv();window.scrollTo(0,0)}));
+renderEnv();
+window.openShared=(b64,name,mime)=>{try{if(st.mode==='env'){st.mode='sheet';save();renderEnv()}}catch(e){}
+  try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
   openFile(freeSlot(),new File([u],name||'DHL.pdf',{type:mime||'application/pdf'}))}catch(e){showErr('Ошибка: '+e.message)}};
 window.appBack=()=>{if($('dlg').classList.contains('open')){$('dlg').classList.remove('open');cur=null;return true}return false};
 if(isApp){
