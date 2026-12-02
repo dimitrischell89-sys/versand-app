@@ -1,0 +1,6 @@
+build/
+.gradle/
+app/build/
+app/versand.keystore
+local.properties
+*.apk

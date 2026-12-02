@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.schellwerk.versand'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.schellwerk.versand'
+        minSdk 29
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName '1.0.' + (System.getenv('BUILD_NUMBER') ?: '1')
+    }
+
+    signingConfigs {
+        app {
+            storeFile file('versand.keystore')
+            storePassword 'versand-app'
+            keyAlias 'versand'
+            keyPassword 'versand-app'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.app
+        }
+        debug {
+            signingConfig signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
