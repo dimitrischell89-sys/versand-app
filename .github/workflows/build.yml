@@ -77,6 +77,6 @@ jobs:
           for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
             [ "$t" = "v1.0.${{ github.run_number }}" ] || gh release delete "$t" --cleanup-tag -y || true
           done
-          for id in $(gh run list --limit 100 --json databaseId -q '.[].databaseId'); do
+          for id in $(gh run list --workflow build.yml --limit 100 --json databaseId -q '.[].databaseId'); do
             [ "$id" = "${{ github.run_id }}" ] || gh run delete "$id" || true
           done
