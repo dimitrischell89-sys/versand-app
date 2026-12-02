@@ -93,6 +93,15 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 .stamps .st span{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#0a7d32;color:#fff;font:700 12px system-ui;display:flex;align-items:center;justify-content:center}
 .stamps .st button{position:absolute;right:-8px;top:-8px;min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
 .estmp{position:absolute;display:block}
+.rec{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:#fff}
+.slot .rec{border:0;padding:0;margin-top:6px}
+.rech{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
+.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 8px}
+.fl{margin:0;display:flex;flex-direction:column;gap:2px;font-size:12px}.fl span{color:#4a5866}
+.fl input{width:100%;font-size:16px;font-family:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-height:40px}
+.w1{grid-column:span 2}.w2{grid-column:span 3}.w3{grid-column:span 4}.w4{grid-column:span 6}
+.pst{margin-top:8px;font-size:13px}.pst summary{cursor:pointer;color:var(--acc);font-weight:600;padding:4px 0}
+.pst textarea{min-height:80px;margin:6px 0}
 .sndrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sndrow select{flex:1 1 160px}
 @media print{
   @page{size:A4 portrait;margin:0}
@@ -195,8 +204,9 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 
   <div class="box envonly">
     <h2>Конверты</h2>
-    <label for="elist">Получатели — каждый адрес через пустую строку, на каждый адрес свой конверт</label>
-    <textarea id="elist" rows="9" placeholder="Anna Beispiel&#10;Lange Straße 12&#10;80331 München&#10;&#10;Jan de Vries&#10;Keizersgracht 1&#10;1015 Amsterdam&#10;Niederlande"></textarea>
+    <p class="hint">Каждый получатель — отдельный конверт.</p>
+    <div id="erecs"></div>
+    <button class="sec" id="eadd" type="button" style="width:100%;margin-top:8px">+ Ещё получатель (ещё конверт)</button>
     <div class="row">
       <div><label for="efmt">Формат конверта</label>
         <select id="efmt">
@@ -266,6 +276,7 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 </div>
 </main>
 <div id="envprint"></div>
+<datalist id="lands"><option>Deutschland</option><option>Österreich</option><option>Schweiz</option><option>Niederlande</option><option>Belgien</option><option>Luxemburg</option><option>Frankreich</option><option>Italien</option><option>Spanien</option><option>Polen</option><option>Tschechien</option><option>Dänemark</option><option>Schweden</option><option>Großbritannien</option><option>USA</option></datalist>
 <style id="pagestyle">@media print{@page{size:A4 portrait;margin:0}}</style>
 
 
@@ -305,6 +316,40 @@ window.addEventListener('unhandledrejection',e=>showErr('Ошибка: '+((e.rea
 window.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('.slot'))return;const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)openFile(freeSlot(),f)});
 const freeSlot=()=>{let i=st.slots.findIndex(s=>s.on&&s.mode==='pdf'&&!s.img);if(i<0)i=st.slots.findIndex(s=>s.on&&!s.img&&!s.addr.trim());return i<0?0:i};
 
+
+/* ---------- recipient form (Firma, Vorname, Name, Zusatz, Straße, Nr., PLZ, Ort, Land) ---------- */
+function fmtAddr(r){r=r||{};const t=v=>String(v||'').trim();
+  const land=t(r.land),home=!land||/^(deutschland|germany|de|d|ger)$/i.test(land);
+  return[t(r.firma),[t(r.vor),t(r.name)].filter(Boolean).join(' '),t(r.zus),[t(r.str),t(r.nr)].filter(Boolean).join(' '),
+    [t(r.plz),t(r.ort)].filter(Boolean).join(' '),home?'':land.toUpperCase()].filter(Boolean).join('\n')}
+const RF=[['firma','Firma (если есть)','w4','organization'],['vor','Vorname','w2','given-name'],['name','Name','w2','family-name'],
+  ['zus','Adresszusatz (c/o, Etage, Postnummer…)','w4',''],['str','Straße','w3','address-line1'],['nr','Nr.','w1',''],
+  ['plz','PLZ','w1','postal-code'],['ort','Ort','w3','address-level2'],['land','Land (пусто = Deutschland)','w4','country-name']];
+function recForm(r,i,title,removable){r=r||{};
+  return `<div class="rec" data-r="${i}"><div class="rech"><b>${esc(title)}</b>${removable?'<button class="sec sm rdel" type="button">Убрать</button>':''}</div>
+  <div class="g">${RF.map(([f,l,c,ac])=>`<label class="fl ${c}"><span>${l}</span><input data-f="${f}" value="${esc(r[f]||'')}"${ac?` autocomplete="${ac}"`:''}${f==='plz'?' inputmode="numeric"':''}${f==='land'?' list="lands"':''}></label>`).join('')}</div>
+  <details class="pst"><summary>Вставить адрес из текста</summary><textarea class="ptxt" rows="4" placeholder="Скопируйте сюда адрес целиком, например из письма или с eBay"></textarea><button class="sec sm pgo" type="button">Разложить по полям</button></details></div>`}
+const LANDS=['Deutschland','Österreich','Schweiz','Niederlande','Belgien','Luxemburg','Frankreich','Italien','Spanien','Polen','Tschechien','Dänemark','Schweden','Norwegen','Finnland','Ungarn','Kroatien','Großbritannien','Irland','USA'];
+function parseAddr(text){
+  let L=text.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(L.length===1&&L[0].includes(','))L=L[0].split(',').map(x=>x.trim()).filter(Boolean);
+  const r={};
+  const isLand=x=>LANDS.some(c=>c.toLowerCase()===x.toLowerCase())||/^(germany|austria|switzerland|netherlands|belgium|france|italy|spain|poland|denmark|united kingdom|uk|österreich|nederland)$/i.test(x);
+  if(L.length>1&&isLand(L[L.length-1]))r.land=L.pop();
+  let pi=-1;for(let k=L.length-1;k>=0;k--){const m=L[k].match(/^(?:[A-Z]{1,2}[- ])?(\d{4}\s?[A-Z]{2}|\d{4,5})\s+(.+)$/);if(m){r.plz=m[1];r.ort=m[2];pi=k;break}}
+  if(pi<0)pi=L.length;
+  let si=-1;for(let k=pi-1;k>=0;k--){const m=L[k].match(/^(.*?\D)\s+(\d+\s?[a-zA-Z]?(?:\s?[-\/]\s?\d+\s?[a-zA-Z]?)?)$/);if(m){r.str=m[1].trim();r.nr=m[2].replace(/\s+/g,'');si=k;break}}
+  if(si<0&&pi>0){si=pi-1;r.str=L[si]}
+  const rest=L.slice(0,Math.max(0,si)).concat(L.slice(pi+1)),zus=[];let person=false;
+  for(const x of rest){
+    if(/\b(GmbH|mbH|AG|UG|KG|OHG|GbR|e\.\s?K\.|e\.\s?V\.|Ltd\.?|Inc\.?|SE|B\.?V\.?|S\.?A\.?|SARL|Co\.)(\s|$)|^Firma\b/i.test(x)&&!r.firma)r.firma=x;
+    else if(/^(c\/o|z\.\s?Hd|zu Händen|bei\s|Etage|Haus\s|Hinterhaus|Postnummer|Apt|App\.|Wohnung)/i.test(x))zus.push(x);
+    else if(!person){person=true;const p=x.split(/\s+/);let n=[p.pop()];while(p.length>1&&/^(de|der|den|van|von|vom|zu|zum|ten|ter|la|le|di|da|del|dos)$/i.test(p[p.length-1]))n.unshift(p.pop());r.name=n.join(' ');r.vor=p.join(' ')}
+    else zus.push(x);
+  }
+  if(zus.length)r.zus=zus.join(', ');
+  return r;
+}
 function buildSlots(){
   $('slots').innerHTML=st.slots.map((s,i)=>`
    <div class="slot${s.on?'':' off'}" data-i="${i}">
@@ -314,7 +359,7 @@ function buildSlots(){
      ${s.mode==='pdf'?`
        <label class="drop">Выбрать PDF или перетащить сюда<input type="file" accept="application/pdf,.pdf,image/*" class="file"></label>
        ${s.img?`<div class="thumb"><img src="${s.img}" alt=""><div class="b"><span class="hint">${esc(s.name)}</span><button class="sec sm recrop">Изменить выделение</button><button class="sec sm del">Убрать</button></div></div>`:''}`
-     :`<textarea class="addr" rows="4" placeholder="Max Mustermann&#10;Musterstraße 12&#10;12345 Musterstadt">${esc(s.addr)}</textarea>
+     :`${recForm(s.r,i,'Получатель',false)}
        <label>Пометка</label>
        <select class="note">${notes.map(n=>`<option ${n===s.note?'selected':''} value="${esc(n)}">${n||'— нет —'}</option>`).join('')}</select>`}
    </div>`).join('');
@@ -532,7 +577,7 @@ $('brd').addEventListener('change',e=>{st.brd=e.target.checked;save();render()})
 const slotOf=e=>{const el=e.target.closest('.slot');return el?[el,+el.dataset.i]:[null,-1]};
 $('slots').addEventListener('input',e=>{
   const[el,i]=slotOf(e);if(!el)return;const s=st.slots[i];
-  if(e.target.classList.contains('addr'))s.addr=e.target.value;
+  if(e.target.dataset.f){s.r=s.r||{};s.r[e.target.dataset.f]=e.target.value;s.addr=fmtAddr(s.r)}
   if(e.target.classList.contains('note'))s.note=e.target.value;
   if(e.target.classList.contains('on')){s.on=e.target.checked;el.classList.toggle('off',!s.on)}
   save();render()});
@@ -540,6 +585,7 @@ $('slots').addEventListener('change',e=>{if(e.target.classList.contains('file'))
 $('slots').addEventListener('click',e=>{
   const[,i]=slotOf(e);if(i<0)return;const s=st.slots[i],t=e.target;
   if(t.classList.contains('md')){s.mode=t.dataset.m;buildSlots();save();render()}
+  if(t.classList.contains('pgo')){const tx=t.closest('.rec').querySelector('.ptxt').value;if(tx.trim()){s.r=parseAddr(tx);s.addr=fmtAddr(s.r);buildSlots();save();render()}}
   if(t.classList.contains('del')){s.img=null;s.src=null;s.name='';buildSlots();render()}
   if(t.classList.contains('recrop')&&s.src){cur=Object.assign({slot:i},s.src);$('pg').style.display='none';$('busy').textContent='';$('dlg').classList.add('open');showPage();drawSel()}
 });
@@ -547,7 +593,7 @@ $('slots').addEventListener('dragover',e=>{const d=e.target.closest('.slot');if(
 $('slots').addEventListener('dragleave',e=>{const d=e.target.closest('.slot');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 $('slots').addEventListener('drop',e=>{const d=e.target.closest('.slot');if(!d)return;e.preventDefault();d.classList.remove('over');const[,i]=slotOf(e);openFile(i,e.dataTransfer.files[0])});
 $('addpdf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(freeSlot(),f)});
-$('clear').addEventListener('click',()=>{st.slots.forEach(s=>{s.addr='';s.note='';s.img=null;s.name='';s.on=true});buildSlots();save();render()});
+$('clear').addEventListener('click',()=>{st.slots.forEach(s=>{s.addr='';s.r={};s.note='';s.img=null;s.name='';s.on=true});buildSlots();save();render()});
 let inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 const frameMsg='Печать здесь заблокирована: программа открыта внутри другого окна (например, в предпросмотре приложения Claude). Скачайте файл versand-etiketten.html, откройте его двойным щелчком в Chrome или Edge и нажмите «Печатать» там.';
 if(inFrame&&!(window.Android&&Android.print))showErr(frameMsg);
@@ -593,7 +639,15 @@ const EF={DL:[220,110],C6:[162,114],C65:[229,114],C5:[229,162],C4:[324,229],B6:[
 st.mode=st.mode||'sheet';
 st.env=Object.assign({fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
 const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Math.max(60,+e.h||110)]:EF[e.fmt]||EF.DL};
-const addrs=()=>st.env.list.split(/\n\s*\n/).map(a=>a.trim()).filter(Boolean);
+if(!Array.isArray(st.env.recs)||!st.env.recs.length)st.env.recs=[{}];
+const addrs=()=>st.env.recs.map(fmtAddr).filter(a=>a.trim());
+function buildRecs(){$('erecs').innerHTML=st.env.recs.map((r,i)=>recForm(r,i,'Конверт '+(i+1),st.env.recs.length>1)).join('')}
+$('erecs').addEventListener('input',e=>{const el=e.target.closest('.rec');if(!el||!e.target.dataset.f)return;st.env.recs[+el.dataset.r][e.target.dataset.f]=e.target.value;save();renderEnv()});
+$('erecs').addEventListener('click',e=>{const el=e.target.closest('.rec');if(!el)return;const i=+el.dataset.r;
+  if(e.target.classList.contains('rdel')){st.env.recs.splice(i,1);buildRecs();save();renderEnv()}
+  if(e.target.classList.contains('pgo')){const tx=el.querySelector('.ptxt').value;if(tx.trim()){st.env.recs[i]=parseAddr(tx);buildRecs();save();renderEnv()}}});
+$('eadd').addEventListener('click',()=>{st.env.recs.push({});buildRecs();save();renderEnv();const n=document.querySelectorAll('#erecs .rec');n[n.length-1].scrollIntoView({block:'center'});n[n.length-1].querySelector('[data-f=vor]').focus()});
+buildRecs();
 function envHTML(addr,forPrint,k){
   const e=st.env,[W,H]=esz(),m=Math.max(8,Math.min(15,H*0.09));
   const bw=Math.min(95,W-m-W*0.42),x=W-m-bw+ +e.ox,y=Math.max(H*0.42,H-m-45)+ +e.oy;
@@ -619,8 +673,8 @@ function renderEnv(){
 }
 function scaleEnv(){document.querySelectorAll('#envpv .envwrap').forEach(w=>{const p=w.firstElementChild;if(p&&p.offsetWidth)p.style.transform=`scale(${w.clientWidth/p.offsetWidth})`})}
 const ro2=new ResizeObserver(scaleEnv);ro2.observe($('envpv'));
-const EK={elist:'list',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
-for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['list','fmt','note'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
+const EK={efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
+for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['fmt','note'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
   if(k==='fmt'&&e.target.value!=='custom'){[st.env.w,st.env.h]=EF[e.target.value];$('ew').value=st.env.w;$('eh').value=st.env.h}save();renderEnv()})}
 $('eshowS').checked=st.env.showS;$('ebrd').checked=st.env.brd;
 $('eshowS').addEventListener('change',e=>{st.env.showS=e.target.checked;save();renderEnv()});
