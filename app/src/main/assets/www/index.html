@@ -84,6 +84,16 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 #cw canvas{display:block;max-width:100%;max-height:68vh;border:1px solid var(--line)}
 #sel{position:absolute;border:2px solid var(--acc);background:#d4051122;pointer-events:none}
 #busy{font-size:14px}
+.srect{position:absolute;border:2px solid #0a7d32;background:#0a7d3222;pointer-events:none}
+.srect::before{content:attr(data-n);position:absolute;left:-2px;top:-20px;background:#0a7d32;color:#fff;font:700 13px/1 system-ui;padding:3px 6px;border-radius:4px}
+#dlg .stmtitle,#dlg.stamp .lbltitle{display:none}#dlg.stamp b.stmtitle{display:block}#dlg.stamp span.stmtitle{display:inline}
+.stamps{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.stamps .st{position:relative;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+.stamps img{height:56px;display:block}
+.stamps .st span{position:absolute;left:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#0a7d32;color:#fff;font:700 12px system-ui;display:flex;align-items:center;justify-content:center}
+.stamps .st button{position:absolute;right:-8px;top:-8px;min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
+.estmp{position:absolute;display:block}
+.sndrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sndrow select{flex:1 1 160px}
 @media print{
   @page{size:A4 portrait;margin:0}
   html,body{background:#fff;margin:0}
@@ -210,9 +220,17 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
       <div><label for="eox">Сдвиг адреса вправо, мм</label><input id="eox" type="number" step="1" value="0"></div>
       <div><label for="eoy">Сдвиг адреса вниз, мм</label><input id="eoy" type="number" step="1" value="0"></div>
     </div>
+    <label for="ssel2">Отправитель</label>
+    <select id="ssel2"></select>
     <label class="chk"><input type="checkbox" id="eshowS" checked> Печатать отправителя (слева вверху)</label>
+    <h2 style="margin-top:14px">Марки (Internetmarke)</h2>
+    <p class="hint">Купите марки на deutschepost.de/internetmarke, выберите при покупке формат PDF на обычном листе A4 и загрузите PDF сюда. Каждый конверт получит свою марку по порядку — одна марка печатается только один раз.</p>
+    <label class="big" style="margin-top:4px">+ Добавить марки из PDF<input type="file" id="addstamp" accept="application/pdf,.pdf,image/*"></label>
+    <div class="stamps" id="stamps"></div>
+    <p class="hint" id="stinfo"></p>
+    <div id="usedbox" style="display:none" class="warn">Печать прошла и марки уже на конвертах? <button class="pri sm" id="useddel">Да, убрать напечатанные марки</button></div>
     <label class="chk"><input type="checkbox" id="ebrd"> Рамка по краю (для пробы на бумаге)</label>
-    <p class="hint">Отправитель берётся из поля «Отправитель» ниже. Справа вверху оставлено место для марки. В окне печати выберите <b>размер бумаги = формат конверта</b> (например «DL» или «Envelope DL»), конверт положите в ручную подачу так, как нарисовано на принтере. Сначала попробуйте на обычном листе бумаги.</p>
+    <p class="hint">Без загруженной марки справа вверху остаётся место, чтобы наклеить обычную. В окне печати выберите <b>размер бумаги = формат конверта</b> (например «DL» или «Envelope DL»), конверт положите в ручную подачу так, как нарисовано на принтере. Сначала попробуйте на обычном листе бумаги.</p>
   </div>
 
   <div class="box" id="upd" style="display:none">
@@ -223,7 +241,9 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 
   <div class="box">
     <h2>Отправитель и адресные наклейки</h2>
-    <label for="sender">Отправитель (Absender)</label>
+    <label for="ssel">Отправитель (Absender)</label>
+    <div class="sndrow"><select id="ssel"></select><button class="sec sm" id="snew">+ Новый</button><button class="sec sm" id="sdel">Удалить</button></div>
+    <label for="sender">Текст выбранного отправителя — сохраняется сам</label>
     <textarea id="sender" rows="4" placeholder="SchellWerk&#10;Имя Фамилия&#10;Straße 1&#10;12345 Stadt"></textarea>
     <div class="row sheetonly">
       <div><label for="fs">Размер адреса, pt</label><input id="fs" type="number" min="9" max="28" value="16"></div>
@@ -250,11 +270,11 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
 
 
 <div id="dlg"><div class="in">
-  <b>Выделите саму DHL-марку (протяните рамку мышью или пальцем)</b>
+  <b class="lbltitle">Выделите саму DHL-марку (протяните рамку мышью или пальцем)</b><b class="stmtitle">Найденные марки пронумерованы. Лишнюю — нажмите на неё, чтобы убрать. Пропущенную — обведите пальцем или мышью.</b>
   <div class="row" style="flex:none">
     <select id="pg" style="flex:0 1 160px"></select>
     <button class="sec sm" id="auto">Найти автоматически</button>
-    <button class="sec sm" id="full">Весь лист</button>
+    <button class="sec sm" id="full"><span class="lbltitle">Весь лист</span><span class="stmtitle">Убрать все</span></button>
   </div>
   <div id="busy"></div>
   <div id="cw"><canvas id="cv"></canvas><div id="sel"></div></div>
@@ -337,10 +357,12 @@ const ro=new ResizeObserver(scale);ro.observe($('wrap'));
 const DPI=400;
 let cur=null; // {slot, pdf, page, full canvas, sel:{x,y,w,h} in fractions, name}
 
-async function openFile(i,file){
+async function openFile(i,file,kind){
   if(!file)return;
-  showErr('');st.slots[i].on=true;st.slots[i].mode='pdf';
-  cur={slot:i,name:file.name,pdf:null,page:1,img:null};
+  showErr('');kind=kind||'label';
+  if(kind==='label'){st.slots[i].on=true;st.slots[i].mode='pdf'}
+  cur={slot:i,kind,name:file.name,pdf:null,page:1,img:null,stamps:[]};
+  $('dlg').classList.toggle('stamp',kind==='stamp');
   $('dlg').classList.add('open');$('busy').textContent='Загружаю…';
   try{
     if(file.type.startsWith('image/')){
@@ -355,7 +377,7 @@ async function openFile(i,file){
       $('pg').innerHTML=Array.from({length:cur.pdf.numPages},(_,k)=>`<option value="${k+1}">Страница ${k+1}</option>`).join('');
       await loadPage(1);
     }
-    showPage();cur.sel=autoDetect(cur.full);drawSel();$('busy').textContent='';
+    showPage();redetect();$('busy').textContent='';
   }catch(e){$('dlg').classList.remove('open');cur=null;showErr('Не удалось открыть «'+file.name+'»: '+String(e.message||e).replace(/\.$/,'')+'. Попробуйте ещё раз или пришлите мне этот текст.')}
 }
 async function loadPage(n){
@@ -371,7 +393,7 @@ function showPage(){
   v.width=Math.round(f.width*k);v.height=Math.round(f.height*k);v.getContext('2d').drawImage(f,0,0,v.width,v.height);
 }
 // find label: cut page into ink blocks separated by blank bands, prefer a tall label-shaped block
-function autoDetect(c){
+function seg(c){
   // render at ~1200px, then OR-pool 4x4 down to ~300px so thin lines and bars survive
   const F=4,s=Math.min(1,1200/Math.max(c.width,c.height)),W=Math.round(c.width*s),H=Math.round(c.height*s),w=Math.floor(W/F),h=Math.floor(H/F);
   const t=document.createElement('canvas');t.width=W;t.height=H;const x=t.getContext('2d');x.drawImage(c,0,0,W,H);
@@ -406,6 +428,10 @@ function autoDetect(c){
   for(let y=0;y<h;y++){let X=0;while(X<w){if(!ink2[y*w+X]){X++;continue}let e=X;while(e<w&&ink2[y*w+e])e++;for(let k=X;k<e;k++)hr[y*w+k]=e-X;X=e}}
   const bars=b=>{let n=0;for(let y=b.y;y<b.y+b.h;y++)for(let X=b.x;X<b.x+b.w;X++){const i=y*w+X;if(vr[i]>=L&&hr[i]>=L)n++}return n};
   const blocks=split({x:0,y:0,w,h},0).filter(b=>b.w*b.h>w*h*0.002); // drop specks like the scissor icons
+  return{w,h,ink,vLine,hLine,gap,bbox,bars,blocks};
+}
+function autoDetect(c){
+  const{w,h,ink,vLine,hLine,gap,bbox,bars,blocks}=seg(c);
   let best=null,score=-1;
   for(const b of blocks){const sc=(1+bars(b))*Math.sqrt(b.w*b.h);if(sc>score){score=sc;best=b}}
   if(!best)return{x:0,y:0,w:1,h:1};
@@ -425,9 +451,37 @@ function autoDetect(c){
   best=bbox(R,ink)||best;
   const p=2;return{x:Math.max(0,best.x-p)/w,y:Math.max(0,best.y-p)/h,w:Math.min(w,best.w+2*p)/w,h:Math.min(h,best.h+2*p)/h};
 }
+// Internetmarke: every block with a 2D code (solid patch) of stamp size is one stamp
+function detectStamps(c,mmPerPx){
+  const{w,h,ink,gap,bbox,bars,blocks}=seg(c);
+  const mmPx=(mmPerPx||210/c.width)*c.width/w; // mm per analysis pixel
+  const out=[];
+  for(const b of blocks){
+    const bw=b.w*mmPx,bh=b.h*mmPx;
+    if(bars(b)<4||bw<12||bh<12||bw>130||bh>130)continue;
+    const g2=Math.round(gap*0.5),R={x:Math.max(0,b.x-g2),y:Math.max(0,b.y-g2)};R.w=Math.min(w,b.x+b.w+g2)-R.x;R.h=Math.min(h,b.y+b.h+g2)-R.y;
+    const r=bbox(R,ink)||b,p=1;
+    out.push({x:Math.max(0,r.x-p)/w,y:Math.max(0,r.y-p)/h,w:Math.min(w,r.w+2*p)/w,h:Math.min(h,r.h+2*p)/h});
+  }
+  out.sort((a,b)=>Math.abs(a.y-b.y)>0.02?a.y-b.y:a.x-b.x);
+  return out;
+}
+function redetect(){
+  if(cur.kind==='stamp'){cur.stamps=detectStamps(cur.full,cur.mmPerPx);cur.sel={x:0,y:0,w:0,h:0};drawSel();drawStamps();
+    if(!cur.stamps.length)$('busy').textContent='Марки не найдены автоматически — обведите каждую марку пальцем или мышью.'}
+  else{cur.sel=autoDetect(cur.full);drawSel()}
+}
+function drawStamps(){
+  const wrap=$('cw');wrap.querySelectorAll('.srect').forEach(e=>e.remove());
+  if(!cur||cur.kind!=='stamp'){$('ok').textContent='Готово — поставить на наклейку';return}
+  const r=$('cv').getBoundingClientRect();
+  cur.stamps.forEach((q,k)=>{const e=document.createElement('div');e.className='srect';e.dataset.n=k+1;
+    e.style.cssText=`left:${q.x*r.width}px;top:${q.y*r.height}px;width:${q.w*r.width}px;height:${q.h*r.height}px`;wrap.append(e)});
+  $('ok').textContent=cur.stamps.length?`Готово — взять марок: ${cur.stamps.length}`:'Готово';
+}
 function drawSel(){
   const v=$('cv'),r=v.getBoundingClientRect(),q=cur.sel,e=$('sel');
-  e.style.left=q.x*r.width+'px';e.style.top=q.y*r.height+'px';e.style.width=q.w*r.width+'px';e.style.height=q.h*r.height+'px';
+  e.style.display=q.w>0?'':'none';e.style.left=q.x*r.width+'px';e.style.top=q.y*r.height+'px';e.style.width=q.w*r.width+'px';e.style.height=q.h*r.height+'px';
 }
 let drag=null;
 $('cw').addEventListener('pointerdown',e=>{if(!cur)return;const r=$('cv').getBoundingClientRect();
@@ -435,13 +489,28 @@ $('cw').addEventListener('pointerdown',e=>{if(!cur)return;const r=$('cv').getBou
 $('cw').addEventListener('pointermove',e=>{if(!drag)return;const r=$('cv').getBoundingClientRect();
   const cx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),cy=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
   cur.sel={x:Math.min(drag.x,cx),y:Math.min(drag.y,cy),w:Math.abs(cx-drag.x),h:Math.abs(cy-drag.y)};drawSel()});
-$('cw').addEventListener('pointerup',()=>{if(drag&&cur.sel.w<0.03){cur.sel=autoDetect(cur.full);drawSel()}drag=null});
-$('auto').addEventListener('click',()=>{cur.sel=autoDetect(cur.full);drawSel()});
-$('full').addEventListener('click',()=>{cur.sel={x:0,y:0,w:1,h:1};drawSel()});
-$('pg').addEventListener('change',async e=>{await loadPage(+e.target.value);showPage();cur.sel=autoDetect(cur.full);drawSel()});
-$('cancel').addEventListener('click',()=>{$('dlg').classList.remove('open');cur=null});
-window.addEventListener('resize',()=>{if(cur)drawSel()});
+$('cw').addEventListener('pointerup',e=>{
+  if(!drag)return;
+  if(cur.kind==='stamp'){
+    if(cur.sel.w>=0.02&&cur.sel.h>=0.015)cur.stamps.push(cur.sel);
+    else{const r=$('cv').getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+      const k=cur.stamps.findIndex(q=>px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h);if(k>=0)cur.stamps.splice(k,1)}
+    cur.sel={x:0,y:0,w:0,h:0};drawSel();drawStamps();$('busy').textContent='';
+  }else if(cur.sel.w<0.03){cur.sel=autoDetect(cur.full);drawSel()}
+  drag=null});
+$('auto').addEventListener('click',()=>redetect());
+$('full').addEventListener('click',()=>{if(cur.kind==='stamp'){cur.stamps=[];drawStamps();return}cur.sel={x:0,y:0,w:1,h:1};drawSel()});
+$('pg').addEventListener('change',async e=>{await loadPage(+e.target.value);showPage();redetect()});
+$('cancel').addEventListener('click',()=>{$('dlg').classList.remove('open');cur=null;drawStamps()});
+window.addEventListener('resize',()=>{if(cur){drawSel();drawStamps()}});
 $('ok').addEventListener('click',()=>{
+  if(cur.kind==='stamp'){
+    const f=cur.full,mm=cur.mmPerPx||(210/f.width);
+    for(const q of cur.stamps){const sx=Math.round(q.x*f.width),sy=Math.round(q.y*f.height),sw=Math.round(q.w*f.width),sh=Math.round(q.h*f.height);
+      const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');x.drawImage(f,sx,sy,sw,sh,0,0,sw,sh);
+      st.stamps.push({img:c.toDataURL('image/png'),iw:sw*mm,ih:sh*mm,name:cur.name})}
+    $('dlg').classList.remove('open');cur=null;drawStamps();save();renderStamps();renderEnv();return;
+  }
   const f=cur.full,q=cur.sel,sx=Math.round(q.x*f.width),sy=Math.round(q.y*f.height),sw=Math.round(q.w*f.width),sh=Math.round(q.h*f.height);
   const g=geom(cur.slot),rot=(sw>sh)!==(g.w>g.h);
   const c=document.createElement('canvas');c.width=rot?sh:sw;c.height=rot?sw:sh;const x=c.getContext('2d');
@@ -485,22 +554,52 @@ if(inFrame&&!(window.Android&&Android.print))showErr(frameMsg);
 let printed=false;window.addEventListener('beforeprint',()=>{printed=true});
 const isApp=!!(window.Android&&Android.print);
 const doPrint=()=>{if(st.mode==='env'&&!addrs().length){showErr('Впишите хотя бы один адрес получателя.');return}
+  if(st.mode==='env'){printedStamps=Math.min(addrs().length,st.stamps.length);$('usedbox').style.display=printedStamps?'':'none'}
   if(isApp){showErr('');if(st.mode==='env'&&Android.printSize){const [W,H]=esz();Android.printSize(W,H)}else Android.print();return}printed=false;try{window.print()}catch(e){}
   setTimeout(()=>{if(!printed)showErr(inFrame?frameMsg:'Окно печати не открылось. Попробуйте Ctrl+P (на Mac — Cmd+P) или откройте файл в Chrome / Edge.')},800)};
 $('print').addEventListener('click',doPrint);
 $('test').addEventListener('click',()=>{const o=st.brd;st.brd=true;render();setTimeout(()=>{doPrint();st.brd=o;render()},50)});
 
+
+/* ---------- saved senders ---------- */
+if(!Array.isArray(st.senders)||!st.senders.length)st.senders=[{t:st.sender||''}];
+st.si=Math.min(Math.max(0,st.si|0),st.senders.length-1);
+const sLabel=(o,k)=>(o.t.split('\n').map(x=>x.trim()).filter(Boolean)[0]||'Отправитель '+(k+1)).slice(0,40);
+function fillSenders(){const h=st.senders.map((o,k)=>`<option value="${k}">${esc(sLabel(o,k))}</option>`).join('');
+  for(const id of['ssel','ssel2']){$(id).innerHTML=h;$(id).value=String(st.si)}
+  st.sender=st.senders[st.si].t;$('sender').value=st.sender;$('sdel').disabled=st.senders.length<2}
+function pickSender(k){st.si=+k;fillSenders();save();render();renderEnv()}
+$('ssel').addEventListener('change',e=>pickSender(e.target.value));
+$('ssel2').addEventListener('change',e=>pickSender(e.target.value));
+$('sender').addEventListener('input',e=>{st.senders[st.si].t=e.target.value;st.sender=e.target.value;
+  for(const id of['ssel','ssel2'])$(id).options[st.si].textContent=sLabel(st.senders[st.si],st.si);save()});
+$('snew').addEventListener('click',()=>{st.senders.push({t:''});st.si=st.senders.length-1;fillSenders();save();render();renderEnv();$('sender').focus()});
+$('sdel').addEventListener('click',()=>{if(st.senders.length<2)return;st.senders.splice(st.si,1);st.si=Math.max(0,st.si-1);fillSenders();save();render();renderEnv()});
+fillSenders();
+
+/* ---------- Internetmarke stamps ---------- */
+if(!Array.isArray(st.stamps))st.stamps=[];
+let printedStamps=0;
+function renderStamps(){
+  $('stamps').innerHTML=st.stamps.map((s,k)=>`<div class="st"><img src="${s.img}" alt=""><span>${k+1}</span><button data-k="${k}" title="Убрать">×</button></div>`).join('');
+  const n=addrs().length,m=st.stamps.length;
+  $('stinfo').textContent=!m?'':m>=n?`Марок: ${m}. На ${n} конверт(ов) уйдёт ${Math.min(n,m)}, останется ${m-Math.min(n,m)}.`:`Марок: ${m}, конвертов: ${n} — ${n-m} конверт(ов) будут без марки.`;
+}
+$('stamps').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k===undefined)return;st.stamps.splice(+k,1);save();renderStamps();renderEnv()});
+$('addstamp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(0,f,'stamp')});
+$('useddel').addEventListener('click',()=>{st.stamps.splice(0,printedStamps);printedStamps=0;$('usedbox').style.display='none';save();renderStamps();renderEnv()});
 /* ---------- envelopes ---------- */
 const EF={DL:[220,110],C6:[162,114],C65:[229,114],C5:[229,162],C4:[324,229],B6:[176,125]};
 st.mode=st.mode||'sheet';
 st.env=Object.assign({fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
 const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Math.max(60,+e.h||110)]:EF[e.fmt]||EF.DL};
 const addrs=()=>st.env.list.split(/\n\s*\n/).map(a=>a.trim()).filter(Boolean);
-function envHTML(addr,forPrint){
+function envHTML(addr,forPrint,k){
   const e=st.env,[W,H]=esz(),m=Math.max(8,Math.min(15,H*0.09));
   const bw=Math.min(95,W-m-W*0.42),x=W-m-bw+ +e.ox,y=Math.max(H*0.42,H-m-45)+ +e.oy;
   const snd=e.showS&&st.sender.trim()?`<div class="esnd" style="left:${m}mm;top:${m}mm;max-width:${Math.min(85,W*0.45)}mm">${esc(st.sender.trim())}</div>`:'';
-  const stamp=forPrint?'':`<div class="estamp" style="right:${m}mm;top:${m}mm;width:${Math.min(40,W*0.2)}mm;height:${Math.min(30,H*0.27)}mm">марка</div>`;
+  const sp=st.stamps[k];
+  const stamp=sp?`<img class="estmp" src="${sp.img}" style="right:${m}mm;top:${m}mm;width:${sp.iw.toFixed(2)}mm;height:${sp.ih.toFixed(2)}mm" alt="">`:forPrint?'':`<div class="estamp" style="right:${m}mm;top:${m}mm;width:${Math.min(40,W*0.2)}mm;height:${Math.min(30,H*0.27)}mm">марка</div>`;
   return `<div class="envpage${e.brd?' border':''}" style="width:${W}mm;height:${H}mm">${snd}${stamp}
     <div class="ercp" style="left:${x}mm;top:${y}mm;width:${bw}mm;font-size:${e.fs}pt">${e.note?`<div class="enote">${esc(e.note)}</div>`:''}<div class="a">${esc(addr)}</div></div></div>`;
 }
@@ -513,8 +612,9 @@ function renderEnv(){
   const list=addrs();
   $('ecount').textContent=list.length?`— ${list.length} шт.`:'';
   const show=list.length?list:['Max Mustermann\nMusterstraße 12\n12345 Musterstadt'];
-  $('envpv').innerHTML=show.map(a=>`<div class="envwrap" style="aspect-ratio:${W}/${H}">${envHTML(a,false)}</div>`).join('');
-  $('envprint').innerHTML=list.map(a=>envHTML(a,true)).join('');
+  $('envpv').innerHTML=show.map((a,k)=>`<div class="envwrap" style="aspect-ratio:${W}/${H}">${envHTML(a,false,k)}</div>`).join('');
+  $('envprint').innerHTML=list.map((a,k)=>envHTML(a,true,k)).join('');
+  if(typeof renderStamps==='function')renderStamps();
   scaleEnv();
 }
 function scaleEnv(){document.querySelectorAll('#envpv .envwrap').forEach(w=>{const p=w.firstElementChild;if(p&&p.offsetWidth)p.style.transform=`scale(${w.clientWidth/p.offsetWidth})`})}
