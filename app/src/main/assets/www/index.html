@@ -248,9 +248,11 @@ body.env .sheetonly,body:not(.env) .envonly{display:none!important}
       <div><label for="egx">Поправка: сдвинуть всё вправо, мм (влево — минус)</label><input id="egx" type="number" step="1" value="0"></div>
       <div><label for="egy">Сдвинуть всё вниз, мм (вверх — минус)</label><input id="egy" type="number" step="1" value="0"></div>
     </div>
+    <label for="epaper">Как печатать</label>
+    <select id="epaper"><option value="a4c">Лист A4, конверт по центру (Brother и большинство принтеров)</option><option value="env">Размер страницы = размер конверта</option></select>
     <label for="erot">Поворот страницы (если принтер берёт конверт короткой стороной вперёд)</label>
     <select id="erot"><option value="0">Без поворота</option><option value="90">Повернуть на 90° по часовой</option><option value="270">Повернуть на 90° против часовой</option></select>
-    <p class="hint">Без загруженной марки справа вверху остаётся место, чтобы наклеить обычную. В окне печати выберите <b>размер бумаги = формат конверта</b> (например «DL» или «Envelope DL»), конверт положите в ручную подачу так, как нарисовано на принтере. Сначала попробуйте на обычном листе бумаги.</p>
+    <p class="hint">Без загруженной марки справа вверху остаётся место, чтобы наклеить обычную. Конверт вставляйте в ручную подачу верхним краем вперёд и прижмите направляющие с двух сторон, чтобы он стоял ровно по центру. В окне печати оставьте бумагу <b>A4</b>.</p>
   </div>
 
   <div class="box" id="upd" style="display:none">
@@ -648,7 +650,7 @@ $('useddel').addEventListener('click',()=>{st.stamps.splice(0,printedStamps);pri
 /* ---------- envelopes ---------- */
 const EF={DL:[220,110],C6:[162,114],C65:[229,114],C5:[229,162],C4:[324,229],B6:[176,125]};
 st.mode=st.mode||'sheet';
-st.env=Object.assign({gx:0,gy:0,rot:0,fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
+st.env=Object.assign({paper:'a4c',gx:0,gy:0,rot:0,fmt:'DL',w:220,h:110,list:'',note:'',fs:12,ox:0,oy:0,showS:true,brd:false},st.env||{});
 const esz=()=>{const e=st.env;return e.fmt==='custom'?[Math.max(80,+e.w||220),Math.max(60,+e.h||110)]:EF[e.fmt]||EF.DL};
 if(!Array.isArray(st.env.recs)||!st.env.recs.length)st.env.recs=[{}];
 const addrs=()=>st.env.recs.map(fmtAddr).filter(a=>a.trim());
@@ -670,11 +672,18 @@ function envHTML(addr,forPrint,k){
   return forPrint?pageWrap(inner):`<div class="envpage${e.brd?' border':''}" style="width:${W}mm;height:${H}mm">${inner}</div>`;
 }
 // printed page: printer correction (shift) and optional 90° turn for printers that take envelopes short edge first
-const pdim=()=>{const[W,H]=esz();return(+st.env.rot)?[H,W]:[W,H]};
+// envelope as it lies on the printed page (turned or not)
+const edim=()=>{const[W,H]=esz();return(+st.env.rot)?[H,W]:[W,H]};
+// page sent to the printer: either the envelope size, or an A4 sheet with the envelope centred at the top edge
+// (printers like the Brother DCP-L3520CDW print phone jobs on A4 and centre the sheet in the manual feed slot)
+function pgeo(){const[EW,EH]=edim();
+  if(st.env.paper==='a4c'){const P=EW>=EH?[297,210]:[210,297];if(EW<=P[0]&&EH<=P[1])return{PW:P[0],PH:P[1],ox:(P[0]-EW)/2,oy:0}}
+  return{PW:EW,PH:EH,ox:0,oy:0}}
+const pdim=()=>{const g=pgeo();return[g.PW,g.PH]};
 function pageWrap(inner){
-  const e=st.env,[W,H]=esz(),[PW,PH]=pdim(),r=+e.rot||0;
+  const e=st.env,[W,H]=esz(),{PW,PH,ox,oy}=pgeo(),r=+e.rot||0;
   const turn=r===90?`translate(${H}mm,0) rotate(90deg)`:r===270?`translate(0,${W}mm) rotate(-90deg)`:'';
-  return `<div class="envpage" style="width:${PW}mm;height:${PH}mm"><div class="envin${e.brd?' border':''}" style="width:${W}mm;height:${H}mm;transform:translate(${+e.gx||0}mm,${+e.gy||0}mm) ${turn}">${inner}</div></div>`;
+  return `<div class="envpage" style="width:${PW}mm;height:${PH}mm"><div class="envin${e.brd?' border':''}" style="width:${W}mm;height:${H}mm;transform:translate(${ox+(+e.gx||0)}mm,${oy+(+e.gy||0)}mm) ${turn}">${inner}</div></div>`;
 }
 // test page: mm rulers on all four edges, numbers = mm from the envelope's left / top edge
 function calibHTML(){
@@ -706,8 +715,8 @@ function renderEnv(){
 }
 function scaleEnv(){document.querySelectorAll('#envpv .envwrap').forEach(w=>{const p=w.firstElementChild;if(p&&p.offsetWidth)p.style.transform=`scale(${w.clientWidth/p.offsetWidth})`})}
 const ro2=new ResizeObserver(scaleEnv);ro2.observe($('envpv'));
-const EK={egx:'gx',egy:'gy',erot:'rot',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
-for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['fmt','note'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
+const EK={epaper:'paper',egx:'gx',egy:'gy',erot:'rot',efmt:'fmt',enote:'note',ew:'w',eh:'h',efs:'fs',eox:'ox',eoy:'oy'};
+for(const [id,k] of Object.entries(EK)){$(id).value=st.env[k];$(id).addEventListener('input',e=>{st.env[k]=['fmt','note','paper'].includes(k)?e.target.value:(parseFloat(e.target.value)||0);
   if(k==='fmt'&&e.target.value!=='custom'){[st.env.w,st.env.h]=EF[e.target.value];$('ew').value=st.env.w;$('eh').value=st.env.h}save();renderEnv()})}
 $('ecal').addEventListener('click',()=>doPrint(true));
 $('eshowS').checked=st.env.showS;$('ebrd').checked=st.env.brd;

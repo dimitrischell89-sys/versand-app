@@ -224,7 +224,8 @@ public class MainActivity extends Activity {
                 try {
                     int a = (int) Math.round(Math.min(wMm, hMm) / 25.4 * 1000);
                     int b = (int) Math.round(Math.max(wMm, hMm) / 25.4 * 1000);
-                    PrintAttributes.MediaSize ms = new PrintAttributes.MediaSize(
+                    boolean a4 = Math.abs(Math.min(wMm, hMm) - 210) < 1 && Math.abs(Math.max(wMm, hMm) - 297) < 1;
+                    PrintAttributes.MediaSize ms = a4 ? PrintAttributes.MediaSize.ISO_A4 : new PrintAttributes.MediaSize(
                             "env_" + a + "x" + b, "Kuvert " + Math.round(wMm) + " x " + Math.round(hMm) + " mm", a, b);
                     if (wMm > hMm) ms = ms.asLandscape();
                     PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
